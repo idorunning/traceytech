@@ -116,15 +116,7 @@ class MainActivity : ComponentActivity() {
         build()
         immersive()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                val w = current()
-                when {
-                    w != null && w.canGoBack() -> w.goBack()
-                    w === home && siteOpen && Net.signedIn() -> closeSite()
-                    tab != TAB_HOME -> show(TAB_HOME)
-                    else -> moveTaskToBack(true)
-                }
-            }
+            override fun handleOnBackPressed() { goBack(true) }
         })
         show(intent?.getStringExtra(EXTRA_TAB) ?: TAB_HOME)
         firstRun()
@@ -209,6 +201,7 @@ class MainActivity : ComponentActivity() {
         val hair = View(this).apply { setBackgroundColor(0x18EFEDE8) }
         root.addView(hair, LinearLayout.LayoutParams(-1, 1))
         root.addView(nav, LinearLayout.LayoutParams(-1, -2))
+        addBack()
         addTab(TAB_HOME, "Home", R.drawable.ic_tab_home, homeBox)
         addTab(TAB_LISTS, "Lists", R.drawable.ic_tab_lists, listsBox)
         addTab(TAB_VOICE, "Voice", R.drawable.ic_tab_voice, voiceBox)
@@ -227,6 +220,33 @@ class MainActivity : ComponentActivity() {
             WindowInsetsCompat.CONSUMED
         }
         setContentView(root)
+    }
+
+    /** Back: a page closes its own sheet first, then web history, then the site, then Home. The arrow never leaves the app. */
+    fun goBack(system: Boolean) {
+        val w = current()
+        val native = {
+            when {
+                w != null && w.canGoBack() -> w.goBack()
+                w === home && siteOpen && Net.signedIn() -> closeSite()
+                tab != TAB_HOME -> show(TAB_HOME)
+                system -> moveTaskToBack(true)
+            }
+        }
+        if (w == null || w === home || w === voice) { native(); return }
+        w.evaluateJavascript("(function(){try{return window.onNativeBack&&onNativeBack()?1:0}catch(e){return 0}})()") { r -> if (r != "1") native() }
+    }
+
+    private fun addBack() {
+        val b = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; isClickable = true; isFocusable = true
+            contentDescription = "Back"
+            setOnClickListener { performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); goBack(false) }
+        }
+        val ic = ImageView(this).apply { setImageResource(R.drawable.ic_back); alpha = 0.85f }
+        val t = TextView(this).apply { text = "Back"; textSize = 11f; gravity = Gravity.CENTER; letterSpacing = 0.04f; setPadding(0, dp(3), 0, 0); setTextColor(0xFF8E8C88.toInt()) }
+        b.addView(ic, LinearLayout.LayoutParams(dp(24), dp(24))); b.addView(t)
+        nav.addView(b, LinearLayout.LayoutParams(0, dp(52), 0.8f))
     }
 
     private fun addTab(key: String, label: String, icon: Int, view: View) {

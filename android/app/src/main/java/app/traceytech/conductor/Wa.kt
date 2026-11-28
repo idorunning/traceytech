@@ -35,6 +35,8 @@ object Wa {
                 if (say.isEmpty() || to.isEmpty()) continue
                 if (q == say || q.startsWith("$say ") || q.endsWith(" $say") || (q.length >= 3 && say.startsWith(q))) {
                     if (o.optBoolean("group")) return listOf(Who(to, "", true))
+                    val ph = o.optString("phone").trim()
+                    if (ph.isNotEmpty()) return listOf(Who(to, ph))
                     val f = find(c, to); return f.ifEmpty { listOf() }
                 }
             }
@@ -68,6 +70,29 @@ object Wa {
         val q = who.trim().lowercase()
         val exact = all.filter { it.name.lowercase() == q || it.name.lowercase().split(" ").firstOrNull() == q }
         return (exact.ifEmpty { all }).take(5)
+    }
+
+    /** Every contact with a number, for the picker in Settings: one row per person (mobile first), up to 60. */
+    fun search(c: Context, q: String): List<Who> {
+        if (!canRead(c)) return emptyList()
+        val uri = if (q.isBlank()) ContactsContract.CommonDataKinds.Phone.CONTENT_URI
+            else Uri.withAppendedPath(ContactsContract.CommonDataKinds.Phone.CONTENT_FILTER_URI, Uri.encode(q.trim()))
+        val out = LinkedHashMap<Long, Who>(); val mobile = HashSet<Long>()
+        try {
+            c.contentResolver.query(uri,
+                arrayOf(ContactsContract.CommonDataKinds.Phone.CONTACT_ID, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                    ContactsContract.CommonDataKinds.Phone.NUMBER, ContactsContract.CommonDataKinds.Phone.TYPE),
+                null, null, ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME + " COLLATE NOCASE ASC"
+            )?.use { cur ->
+                while (cur.moveToNext()) {
+                    val id = cur.getLong(0); val name = cur.getString(1) ?: continue; val num = cur.getString(2) ?: continue
+                    val isMob = cur.getInt(3) == ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE
+                    if (!out.containsKey(id)) { if (out.size >= 60) break; out[id] = Who(name, num); if (isMob) mobile.add(id) }
+                    else if (isMob && id !in mobile) { out[id] = Who(name, num); mobile.add(id) }
+                }
+            }
+        } catch (_: Exception) {}
+        return out.values.toList()
     }
 
     /** UK-style number to the international digits WhatsApp wants (07… becomes 447…). */

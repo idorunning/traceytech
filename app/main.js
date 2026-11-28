@@ -645,7 +645,7 @@ function buildLabels(){
   const k=S.graph.nodes.reduce((m,n)=>(m[n.kind]=(m[n.kind]||0)+1,m),{});
   $('map-meta').textContent=`${k.source} sources · ${k.project} projects · ${k.asset} assets · ${k.item} live items`;
   const lg=$('map-legend');if(lg){const areas=S.graph.nodes.filter(n=>n.kind==='project'&&n.col);
-    lg.innerHTML=areas.map(n=>`<span><i style="background:${esc(n.col)}"></i>${esc(n.label)}</span>`).join('')+'<span><i class="crit"></i>Needs you</span><span><i class="smp"></i>Sample</span><span class="hint">Drag to turn · pinch or scroll to zoom · two fingers to move · tap to open</span>';}
+    lg.innerHTML=areas.map(n=>`<span><i style="background:${esc(n.col)}"></i>${esc(n.label)}</span>`).join('')+'<span><i class="crit"></i>Needs you</span><span><i class="smp"></i>Sample</span>';}
 }
 function drawLabels(){
   const hot=env.hot;const near=hot?new Set(neighbours(hot).map(n=>n.id)):null;const sm=innerWidth<700;
@@ -658,9 +658,7 @@ function drawLabels(){
 function tapNode(n,el){
   env.centre&&env.centre();
   if(n.kind==='asset'){env.hot=n.id;return;}
-  if(n.kind==='item'){env.hot=n.id;openFocus(n.ref,el);return;}
-  env.hot=env.hot===n.id?null:n.id;if(!env.hot)return;
-  openFocus({kind:'node',n,key:'n:'+n.id,node:n.kind==='source'?n.label:null,sample:false},el);
+  env.hot=env.hot===n.id?null:n.id;  // on the map a tap just lights the node and its links: no pop-up
 }
 function appPull(on){try{window.ConductorPage&&window.ConductorPage.top(!!on);}catch(e){}}
 function openMap(){if(!$('env'))return;toggleMenu(false);document.body.classList.add('map');env.mapGoal=1;$('mapui').hidden=false;buildLabels();env.onFrame=drawLabels;appPull(false);

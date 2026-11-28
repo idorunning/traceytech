@@ -118,12 +118,21 @@ class Bridge(private val a: MainActivity) {
             Wa.ALIASES -> e.putString(key, try { val arr = org.json.JSONArray(value); val out = org.json.JSONArray()
                 for (k in 0 until minOf(arr.length(), 40)) { val o = arr.optJSONObject(k) ?: continue
                     val say = o.optString("say").trim().take(40); val to = o.optString("to").trim().take(60)
-                    if (say.isNotEmpty() && to.isNotEmpty()) out.put(org.json.JSONObject().put("say", say).put("to", to).put("group", o.optBoolean("group"))) }
+                    if (say.isNotEmpty() && to.isNotEmpty()) out.put(org.json.JSONObject().put("say", say).put("to", to).put("group", o.optBoolean("group"))
+                        .put("phone", o.optString("phone").filter { it.isDigit() || it == '+' }.take(20))) }
                 out.toString() } catch (_: Exception) { return })
             else -> return
         }
         e.apply()
         if (key == Prefs.N_CAL_LEAD) Sync.now(a)
+    }
+
+    /** Phone contacts for the WhatsApp names picker: name and number, best match first. "" lists the first ones A to Z. */
+    @JavascriptInterface fun contacts(q: String): String {
+        val arr = org.json.JSONArray()
+        if (!Wa.canRead(a)) return "{\"allowed\":false,\"list\":[]}"
+        Wa.search(a, q.take(40)).forEach { arr.put(org.json.JSONObject().put("name", it.name).put("number", it.number)) }
+        return org.json.JSONObject().put("allowed", true).put("list", arr).toString()
     }
 
     @JavascriptInterface fun permission(what: String) = main.post { a.askPermission(what) }.let {}

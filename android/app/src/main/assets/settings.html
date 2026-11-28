@@ -10,7 +10,12 @@ main{padding:0 14px 40px}
 section{margin-bottom:14px;padding:4px 0}
 section h2{font:500 11px/1 ui-monospace,Menlo,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--ash);margin:16px 16px 6px}
 .line{display:flex;align-items:center;gap:12px;padding:13px 16px;border-top:1px solid var(--line)}
-.line.wa{gap:8px;padding:10px 12px}.line.wa .pill{flex:0 0 auto;width:40px;min-width:0;padding:0}.line.wa input:not([type=checkbox]){flex:1;min-width:0;background:rgba(239,237,232,.06);border:1px solid var(--line);border-radius:10px;color:inherit;font:inherit;padding:8px 10px}
+.line.wa{gap:8px;padding:10px 12px}.line.wa .pill{flex:0 0 auto;width:40px;min-width:0;padding:0}
+.wa-in{display:block;width:100%;box-sizing:border-box;margin:6px 0 12px;background:rgba(239,237,232,.06);border:1px solid var(--line);border-radius:12px;color:inherit;font:inherit;font-size:16px;padding:12px 14px}
+.wa-lab{display:block;font-size:13px;color:var(--ash,#9a9890)}
+.wa-res{max-height:52vh;overflow-y:auto;overscroll-behavior:contain;margin:0 -4px}
+.wa-c{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;padding:12px 8px}
+.wa-c span{font-size:13px;opacity:.6}.line.wa input:not([type=checkbox]){flex:1;min-width:0;background:rgba(239,237,232,.06);border:1px solid var(--line);border-radius:10px;color:inherit;font:inherit;padding:8px 10px}
 .line:first-of-type{border-top:0}
 .line .l{flex:1;min-width:0}
 .line .s{font-size:13px;color:var(--ash);margin-top:2px}
@@ -58,9 +63,24 @@ function lensPrefs(){try{return JSON.parse(N.lensPrefs()||'{}');}catch(e){return
 async function loadMem(){const r=await api('GET','/api/conductor');if(r.ok){MEM=r.json.memory||[];MEMERR='';}else MEMERR=r.code===401?'Sign in to see what Conductor remembers.':(r.json.error||'Not available yet');render();}
 function sw(k,on){return `<label class="sw"><input type="checkbox" data-p="${k}"${on?' checked':''}><span></span></label>`;}
 function ago(t){if(!t)return 'Not yet';const m=Math.round((Date.now()-t)/6e4);if(m<1)return 'Just now';if(m<60)return m+' min ago';const h=Math.round(m/60);return h<24?h+' h ago':new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});}
+/* WhatsApp names: pick a phone contact (or type a group chat's name), then give it the nickname you say to the pin. Saved straight away. */
+function waList(){try{return JSON.parse(JSON.parse(N.state()).waAliases||'[]');}catch(e){return [];}}
+function waSaveList(a){N.setPref('wa_aliases',JSON.stringify(a));haptic();render();}
 function waRows(j){let a=[];try{a=JSON.parse(j||'[]');}catch(e){}
-  return a.map(o=>`<div class="line wa"><input class="wa-say" value="${esc(o.say)}" placeholder="You say" aria-label="You say"><span class="muted">→</span><input class="wa-to" value="${esc(o.to)}" placeholder="Contact or group" aria-label="Contact or group"><label class="muted" style="font-size:12px"><input type="checkbox" class="wa-g" ${o.group?'checked':''}> Group</label><button class="pill" data-wadel="1" aria-label="Remove">×</button></div>`).join('');}
-function waCollect(){return [...document.querySelectorAll('#waList .wa')].map(r=>({say:r.querySelector('.wa-say').value.trim(),to:r.querySelector('.wa-to').value.trim(),group:r.querySelector('.wa-g').checked})).filter(o=>o.say&&o.to);}
+  if(!a.length)return '<p class="muted" style="margin:6px 0">No names yet.</p>';
+  return a.map((o,i)=>`<div class="line wa"><div class="l"><div>${esc(o.say)} <span class="muted">→</span> ${esc(o.to)}</div><div class="s">${o.group?'Group chat':esc(o.phone||'Phone contact')}</div></div><button class="pill" data-wadel="${i}" aria-label="Remove ${esc(o.say)}">×</button></div>`).join('');}
+let WAPICK=null,waT=0;
+function waFirst(n){return String(n||'').trim().split(/\s+/)[0]||'';}
+function waContacts(){sheet(`<h2 style="margin:4px 0 10px">Add from contacts</h2><input id="waQ" class="wa-in" type="search" placeholder="Search your contacts" autocomplete="off" aria-label="Search your contacts"><div id="waRes" class="wa-res"></div>`);
+  WAPICK=null;const q=$('#waQ');q.addEventListener('input',()=>{clearTimeout(waT);waT=setTimeout(waSearch,180);});waSearch();setTimeout(()=>q.focus(),250);}
+function waSearch(){const box=$('#waRes');if(!box)return;let r={allowed:false,list:[]};try{r=JSON.parse(N.contacts(($('#waQ')||{}).value||''));}catch(e){}
+  if(!r.allowed){box.innerHTML='<p class="muted">Conductor needs to see your contacts to list them.</p><div class="btns"><button class="pill solid" data-perm="contacts">Allow contacts</button></div>';return;}
+  WAPICK=r.list;box.innerHTML=r.list.length?r.list.map((c,i)=>`<button class="wa-c" data-wapick="${i}"><b>${esc(c.name)}</b><span>${esc(c.number)}</span></button>`).join(''):'<p class="muted">No contacts match.</p>';}
+function waNick(c,group){sheet(`<h2 style="margin:4px 0 4px">${group?'Add a group chat':esc(c.name)}</h2>${group?'':`<p class="muted" style="margin:0 0 10px">${esc(c.number)}</p>`}
+  ${group?'<label class="wa-lab">Group name, exactly as in WhatsApp<input id="waTo" class="wa-in" autocomplete="off" placeholder="General chat"></label>':''}
+  <label class="wa-lab">Nickname, what you say to the pin<input id="waSay" class="wa-in" autocomplete="off" value="${group?'':esc(waFirst(c.name))}" placeholder="${group?'General chat':'Mel'}"></label>
+  <div class="btns"><button class="pill" id="waCancel">Cancel</button><button class="pill solid" id="waOk">Save</button></div>`);
+  window._waNew={c,group};setTimeout(()=>($(group?'#waTo':'#waSay')||{focus(){}}).focus(),250);}
 function render(){
   if(!N){$('#main').innerHTML='<p class="muted">Open this inside Conductor IO.</p>';return;}
   const s=JSON.parse(N.state()),p=s.prefs,f=s.fob;
@@ -79,9 +99,9 @@ function render(){
     <div class="btns"><button class="pill solid" data-fob="toggle">${f.on?'Disconnect':'Connect fob'}</button>${f.known?'<button class="pill" data-fob="forget">Forget fob</button>':''}<button class="pill" data-fob="open">Voice notes</button></div>
   </section>
   <section class="card"><h2>WhatsApp names</h2>
-    <p class="muted" style="margin:0 0 8px">What you say to the pin, and who it means. Tick Group for a group chat.</p>
+    <p class="muted" style="margin:0 0 8px">The nickname you say to the pin, and who it sends to.</p>
     <div id="waList">${waRows(s.waAliases)}</div>
-    <div class="btns"><button class="pill" id="waAdd">Add a name</button><button class="pill solid" id="waSave">Save</button></div>
+    <div class="btns"><button class="pill solid" id="waAdd">Add from contacts</button><button class="pill" id="waGroup">Add a group chat</button></div>
   </section>
   <section class="card"><h2>Notifications</h2>
     <div class="line"><div class="l">To-do reminders<div class="s">When a to-do is due</div></div>${sw('n_remind',p.n_remind)}</div>
@@ -108,12 +128,18 @@ function render(){
   <p class="muted" style="text-align:center;font-size:12px">Conductor IO ${esc(s.version)} for TraceyTech</p>`;
 }
 document.addEventListener('change',e=>{const L=e.target.dataset.lens;
-  if(L){const p=lensPrefs();const off=new Set(p.off||[]);if(e.target.checked)off.delete(L);else off.add(L);N.setLensPrefs(JSON.stringify({order:p.order||[],off:[...off]}));haptic();return;}
+  if(L){const p=lensPrefs();const off=new Set(p.off||[]);if(e.target.checked)off.delete(L);else off.add(L);N.setLensPrefs(JSON.stringify({order:p.order||[],off:[...off],size:p.size||{}}));haptic();return;}
   const k=e.target.dataset.p;if(!k)return;N.setPref(k,e.target.type==='checkbox'?String(e.target.checked):e.target.value);haptic();});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  if(b.id==='waAdd'){$('#waList').insertAdjacentHTML('beforeend',waRows(JSON.stringify([{say:'',to:'',group:false}])));return;}
-  if(b.id==='waSave'){N.setPref('wa_aliases',JSON.stringify(waCollect()));haptic();toast('Saved');return;}
-  if(b.dataset.wadel){b.closest('.wa').remove();return;}
+  if(b.id==='waAdd'){waContacts();return;}
+  if(b.id==='waGroup'){waNick({name:'',number:''},true);return;}
+  if(b.dataset.wapick){const c=(WAPICK||[])[+b.dataset.wapick];if(c)waNick(c,false);return;}
+  if(b.id==='waCancel'){closeSheet();return;}
+  if(b.id==='waOk'){const n=window._waNew||{},say=$('#waSay').value.trim(),to=n.group?$('#waTo').value.trim():n.c.name;
+    if(!say||!to){toast(n.group?'Type the group name and a nickname':'Type a nickname');return;}
+    const a=waList().filter(o=>o.say.toLowerCase()!==say.toLowerCase());a.push(n.group?{say,to,group:true}:{say,to,group:false,phone:n.c.number});
+    closeSheet();waSaveList(a);toast('Saved: '+esc(say)+' → '+esc(to));return;}
+  if(b.dataset.wadel){const a=waList();a.splice(+b.dataset.wadel,1);waSaveList(a);toast('Removed');return;}
   if(b.dataset.perm)N.permission(b.dataset.perm);
   else if(b.dataset.fob)N.fob(b.dataset.fob);
   else if(b.dataset.tab)N.open(b.dataset.tab);
@@ -125,8 +151,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='signOut'){const s=sheet('<h2>Sign out of TraceyTech?</h2><p class="muted">Reminders and voice notes stop until you sign in again.</p><div class="actions"><button class="pill" id="no">Cancel</button><button class="pill danger" id="yes">Sign out</button></div>');
     $('#no',s).onclick=closeSheet;$('#yes',s).onclick=()=>{closeSheet();N.signOut();};}
 });
-window.onNativeChange=render;window.onNativeShow=()=>{render();loadMem();};window.onNativeReselect=window.onNativeShow;
-render();loadMem();setInterval(()=>{if(document.visibilityState==='visible'&&!document.querySelector('select:focus'))render();},5000);
+window.onNativeChange=render;window.onNativeShow=()=>{render();loadMem();if($('#waRes'))waSearch();};window.onNativeReselect=window.onNativeShow;
+render();loadMem();setInterval(()=>{if(document.visibilityState==='visible'&&!document.querySelector('select:focus,input:focus,#sheet.on'))render();},5000);
 </script>
 </body>
 </html>

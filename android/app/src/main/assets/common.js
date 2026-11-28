@@ -16,4 +16,5 @@ function sheet(html){let bg=$('#sbg'),s=$('#sheet');
     s=document.createElement('div');s.id='sheet';s.className='sheet';document.body.appendChild(s);}
   s.innerHTML='<div class="grab"></div>'+html;requestAnimationFrame(()=>{bg.classList.add('on');s.classList.add('on');});return s;}
 function closeSheet(){const bg=$('#sbg'),s=$('#sheet');if(bg){bg.classList.remove('on');s.classList.remove('on');}}
+window.onNativeBack=window.onNativeBack||function(){if(window.beforeBack&&beforeBack())return true;const s=$('#sheet.on');if(s){closeSheet();return true;}return false;};
 function haptic(){try{N&&N.haptic();}catch(e){}}

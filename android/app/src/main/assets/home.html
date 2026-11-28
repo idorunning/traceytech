@@ -77,6 +77,15 @@ h1.speak .w{display:inline-block;opacity:0;filter:blur(10px);transform:translate
 .lh .dot{width:8px;height:8px;border-radius:50%;box-shadow:0 0 10px currentColor}
 .lh .k{flex:1;text-align:right;font-family:var(--f-data);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mist)}
 .lh .grip{color:#8f8e8a88;font-size:15px;letter-spacing:-2px;padding:4px 0 4px 8px}
+.lens.edit{box-shadow:inset 0 0 0 1.5px rgba(160,190,255,.55),0 0 30px -8px rgba(160,190,255,.35);touch-action:none;position:relative}
+.lens.sized{display:flex;flex-direction:column;overflow:hidden}.lens.sized .lb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#lenses{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;grid-auto-flow:row dense;align-items:start}
+#lenses>.lens{grid-column:span 2;min-width:0}#lenses>.lens.half{grid-column:span 1;padding:16px 14px}
+#lenses>.empty{grid-column:span 2}
+.hdl{position:absolute;z-index:5;display:block}
+.hdl.hr{top:50%;right:3px;width:14px;height:56px;margin-top:-28px;border-radius:8px;background:rgba(160,190,255,.9);box-shadow:0 0 12px rgba(160,190,255,.6)}
+.hdl.hb{left:50%;bottom:3px;width:56px;height:14px;margin-left:-28px;border-radius:8px;background:rgba(160,190,255,.9);box-shadow:0 0 12px rgba(160,190,255,.6)}
+.hdl.hc{right:4px;bottom:4px;width:26px;height:26px;border-radius:50%;background:#a0beff;box-shadow:0 0 14px rgba(160,190,255,.7)}
 .lens.lift{z-index:30;transform:scale(1.02);box-shadow:0 18px 40px #000c,0 0 40px -10px rgba(160,190,255,.4);opacity:.97}
 .ln-title{font-size:23px;font-weight:400;letter-spacing:-.015em;line-height:1.2;margin:2px 0 4px}
 .agent{font-size:13.5px;color:var(--mist);margin:0 0 6px;display:flex;gap:8px}
@@ -162,7 +171,7 @@ h1.speak .w{display:inline-block;opacity:0;filter:blur(10px);transform:translate
   </section>
   <section class="sec" id="focusSec" hidden><header><h2>Focus</h2><span class="meta" id="focusMeta">Swipe</span></header>
     <div class="deck" id="deck"></div><div class="dots" id="dots"></div></section>
-  <section class="sec"><header><h2>Lenses</h2><span class="meta">Hold to move</span></header><div id="lenses"></div>
+  <section class="sec"><header><h2>Lenses</h2><span class="meta">Hold to move or resize</span></header><div id="lenses"></div>
     <button class="newlens card reveal" id="newLens"><span class="plus">+</span><span class="ln-title">Design a lens</span><p>Describe it and Conductor builds it. A news topic, a website, or an API with your own key.</p></button></section>
   <p class="foot-note" id="footnote"></p>
 </div>
@@ -212,8 +221,9 @@ const LENSES={
 const D={feed:null,feedErr:'',lists:null,voice:null,brief:null,links:{},briefBusy:false,chat:[],spoken:false};
 function prefs(){let p={};try{p=JSON.parse((N&&N.lensPrefs&&N.lensPrefs())||'{}');}catch(e){}
   const order=(p.order||[]).filter(k=>LENSES[k]||/^c\d+$/.test(k));Object.keys(LENSES).forEach(k=>{if(!order.includes(k))order.push(k);});
-  return {order,off:new Set(p.off||[])};}
-function savePrefs(order){const p=prefs();try{N.setLensPrefs(JSON.stringify({order,off:[...p.off]}));}catch(e){}}
+  const size=p.size&&typeof p.size==='object'?p.size:{};
+  return {order,off:new Set(p.off||[]),size};}
+function savePrefs(order,size){const p=prefs();try{N.setLensPrefs(JSON.stringify({order,off:[...p.off],size:size||p.size}));}catch(e){}}
 function learn(lens,action,text){api('POST','/api/conductor',{op:'event',lens,action,text});}
 
 /* online meetings get a Join button and never directions */
@@ -290,8 +300,8 @@ function heroDraw(){const b=D.brief,now=new Date();
   if(head!==lastSpeak){lastSpeak=head;$('#speak').innerHTML=String(head).split(/\s+/).map((w,i)=>`<span class="w" style="animation-delay:${(i*.06).toFixed(2)}s">${esc(w)}</span>`).join(' ');}
   $('#sub').textContent=b&&b.summary||'';
   const st=(b&&b.steps||[]).slice(0,3);
-  $('#chain').innerHTML=st.length?`<div class="ln"><i></i></div>`+st.map((s,i)=>`<button class="st${i===0?' now':''}${i===0&&crit?' crit':''}" data-step="${i}"><b>${i===0?'Now':i===1?'Next':'Then'}</b><span>${esc(s.text)}</span></button>`).join(''):(D.briefBusy?'<div class="skel" style="grid-column:1/-1;width:70%"></div>':'');
-  $('#checked').innerHTML=b?`${D.briefBusy?'<i>Thinking…</i>':''}<span>Updated ${esc(b.at?hhmm(b.at):'')}</span>${b.engine==='claude'?`<i>Claude${b.passes>1?' · checked twice':''}</i>`:b.engine?'<i>Cloudflare AI</i>':''}${b.stale?'<i>last good brief</i>':''}`:'';
+  setH('#chain',st.length?`<div class="ln"><i></i></div>`+st.map((s,i)=>`<button class="st${i===0?' now':''}${i===0&&crit?' crit':''}" data-step="${i}"><b>${i===0?'Now':i===1?'Next':'Then'}</b><span>${esc(s.text)}</span></button>`).join(''):(D.briefBusy?'<div class="skel" style="grid-column:1/-1;width:70%"></div>':''));
+  setH('#checked',b?`${D.briefBusy?'<i>Thinking…</i>':''}<span>Updated ${esc(b.at?hhmm(b.at):'')}</span>${b.engine==='claude'?`<i>Claude${b.passes>1?' · checked twice':''}</i>`:b.engine?'<i>Cloudflare AI</i>':''}${b.stale?'<i>last good brief</i>':''}`:'');
   $('#cmd').classList.toggle('thinking',D.briefBusy);if(window.Env)Env.thinkGoal=D.briefBusy?1:0;}
 
 function cards(){const b=D.brief;if(!b)return [];const out=[];const ev=events();
@@ -309,8 +319,8 @@ function cardActions(c){const a=[];
   if(c.lens&&LENSES[c.lens])a.push(`<button class="pill" data-go="${esc(c.lens)}">${esc(lensName(c.lens))}</button>`);
   return a.join('');}
 function deckDraw(){const cs=cards();$('#focusSec').hidden=!cs.length;if(!cs.length)return;
-  $('#deck').innerHTML=cs.map((c,ci)=>`<article data-sw="up" data-ci="${ci}" class="fc card${c.crit?' alert':''}" data-lensk="${esc(c.lens||'')}"><div class="eye"><span>${esc(c.kind==='idea'?'Idea':lensName(c.lens))}</span>${c.state?`<span class="state${c.crit?' crit':''}"><i></i>${esc(c.state)}</span>`:''}</div>
-    <h3>${esc(c.title)}</h3>${c.why?`<p>${esc(c.why)}</p>`:''}${c.draft?`<div class="draft">${esc(c.draft)}</div>`:''}<div class="foot">${cardActions(c)}</div></article>`).join('');
+  setH('#deck',cs.map((c,ci)=>`<article data-sw="up" data-ci="${ci}" class="fc card${c.crit?' alert':''}" data-lensk="${esc(c.lens||'')}"><div class="eye"><span>${esc(c.kind==='idea'?'Idea':lensName(c.lens))}</span>${c.state?`<span class="state${c.crit?' crit':''}"><i></i>${esc(c.state)}</span>`:''}</div>
+    <h3>${esc(c.title)}</h3>${c.why?`<p>${esc(c.why)}</p>`:''}${c.draft?`<div class="draft">${esc(c.draft)}</div>`:''}<div class="foot">${cardActions(c)}</div></article>`).join(''));
   $('#dots').innerHTML=cs.map(()=>'<i></i>').join('');$('#focusMeta').textContent=cs.length+' to look at';deckFx();}
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;let deckI=-1;
 function deckFx(){const deck=$('#deck');const r=deck.getBoundingClientRect();const mid=r.left+r.width/2;let best=0,bd=1e9;
@@ -430,12 +440,18 @@ async function customRefresh(id,fresh){const r=await api('POST','/api/lenses',id
   if(r.ok&&r.json.lenses){useCustom(r.json.lenses);if(!drag)lensesDraw();}return r;}
 
 let shown={};
-function lensesDraw(){const p=prefs();shown={};let h='';const src=[];
+function setH(sel,html){const el=$(sel);if(el&&el.__h!==html){el.__h=html;el.innerHTML=html;}}
+let lastLens='',seenLens=new Set();
+/* Redraw only when something changed, and never replay the fade-in for a lens already on screen: this stops the flashing while data arrives. */
+function lensesDraw(){if(editing||drag)return;const p=prefs();shown={};let h='';const src=[];
   for(const k of p.order){if(p.off.has(k)||!R[k]||!LENSES[k])continue;let r=null;try{r=R[k]();}catch(e){console.error(k,e);}if(r==null)continue;shown[k]=r;
     src.push({id:k,n:r.n||1,crit:!!r.crit});
-    h+=`<section class="lens card reveal${r.crit?' alert':''}" data-k="${k}"><div class="lh"><span class="dot" style="background:${LENSES[k].dot};color:${LENSES[k].dot}"></span><span class="k">${esc(LENSES[k].name)}</span><span class="grip" aria-hidden="true">⋮⋮</span></div><div class="lb">${r.html}</div></section>`;}
-  $('#lenses').innerHTML=h||'<p class="empty" style="text-align:center">Every lens is quiet. Nothing needs you.</p>';
-  if(window.Env){Env.setGraph(src);Env.crit=src.some(s=>s.crit)||!!(D.brief&&D.brief.tone==='urgent');}
+    const sz=p.size[k]||{},hh=+sz.h||0;
+    h+=`<section class="lens card reveal${seenLens.has(k)?' in':''}${r.crit?' alert':''}${sz.w===1?' half':''}${hh?' sized':''}" data-k="${k}"${hh?` data-h="${hh}" style="height:${hh}px"`:''}><div class="lh"><span class="dot" style="background:${LENSES[k].dot};color:${LENSES[k].dot}"></span><span class="k">${esc(LENSES[k].name)}</span><span class="grip" aria-hidden="true">⋮⋮</span></div><div class="lb">${r.html}</div></section>`;}
+  const out=h||'<p class="empty" style="text-align:center">Every lens is quiet. Nothing needs you.</p>';
+  if(out!==lastLens){lastLens=out;const y=scrollY;$('#lenses').innerHTML=out;if(Math.abs(scrollY-y)>2)scrollTo(0,y);}
+  Object.keys(shown).forEach(k=>seenLens.add(k));
+  if(window.Env){if(lensesDraw.g!==JSON.stringify(src)){lensesDraw.g=JSON.stringify(src);Env.setGraph(src);}Env.crit=src.some(s=>s.crit)||!!(D.brief&&D.brief.tone==='urgent');}
   observe();}
 let io=null;function observe(){if(!('IntersectionObserver' in window)){$$('.reveal').forEach(x=>x.classList.add('in'));return;}
   io=io||new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target);}}),{threshold:.08});
@@ -457,7 +473,7 @@ async function load(fresh){if(loading)return;loading=true;
   api('GET','/api/search-console').then(g=>{if(g.ok){D.gsc=g.json;if(!drag)lensesDraw();}});
   if(f.ok){D.feed=f.json;D.feedErr='';}else if(f.code&&f.code!==401)D.feedErr=f.json.error||'Google is not answering';
   if(l.ok)D.lists=l.json;if(v.ok)D.voice=v.json;if(c.ok){D.links=c.json.links||D.links;if(c.json.brief&&!D.brief)D.brief=c.json.brief;}
-  render();loading=false;brief(fresh);if(cl.ok&&cl.json.lenses.length)customRefresh(0);}
+  render();loading=false;brief(fresh);if(cl.ok&&(cl.json.lenses||[]).length)customRefresh(0);}
 async function brief(fresh){if(D.briefBusy)return;D.briefBusy=true;heroDraw();
   const r=await api('POST','/api/conductor',{op:'brief',fresh:!!fresh,context:context()});D.briefBusy=false;
   if(r.ok&&r.json.headline){D.brief=r.json;if(r.json.links)D.links=r.json.links;render();}else heroDraw();}
@@ -502,22 +518,44 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
   if(b.dataset.ideaNo!=null){const x=D.brief.ideas[+b.dataset.ideaNo];learn('conductor','idea_dismissed',x&&x.text);D.brief.ideas.splice(+b.dataset.ideaNo,1);deckDraw();toast('Not now. Conductor will not suggest it again this week.');return;}
 });
 
-/* ---------- press and hold a lens to move it ---------- */
-let drag=null;
-document.addEventListener('touchstart',e=>{const lh=e.target.closest('.lens');if(!lh||e.target.closest('button,input'))return;
-  const y=e.touches[0].clientY;clearTimeout(window._hold);
-  window._hold=setTimeout(()=>{drag={el:lh,y0:y,dy:0};lh.classList.add('lift');try{window.ConductorPage&&ConductorPage.top(false);}catch(e){}haptic();document.body.style.overflow='hidden';},480);},{passive:true});
-document.addEventListener('touchmove',e=>{if(!drag){clearTimeout(window._hold);return;}e.preventDefault();
-  const y=e.touches[0].clientY;drag.dy=y-drag.y0;drag.el.style.transform=`translateY(${drag.dy}px) scale(1.02)`;
-  const sibs=$$('.lens').filter(x=>x!==drag.el);const mid=drag.el.getBoundingClientRect();const c=mid.top+mid.height/2;
-  for(const s of sibs){const r=s.getBoundingClientRect();
-    if(drag.dy>0&&s.compareDocumentPosition(drag.el)&Node.DOCUMENT_POSITION_PRECEDING&&c>r.top+r.height/2){s.after(drag.el);drag.y0+=r.height+14;drag.dy=y-drag.y0;drag.el.style.transform=`translateY(${drag.dy}px) scale(1.02)`;haptic();break;}
-    if(drag.dy<0&&s.compareDocumentPosition(drag.el)&Node.DOCUMENT_POSITION_FOLLOWING&&c<r.top+r.height/2){s.before(drag.el);drag.y0-=r.height+14;drag.dy=y-drag.y0;drag.el.style.transform=`translateY(${drag.dy}px) scale(1.02)`;haptic();break;}}
-  if(y<80)scrollBy(0,-12);else if(y>innerHeight-160)scrollBy(0,12);},{passive:false});
-function endDrag(){clearTimeout(window._hold);if(!drag)return;drag.el.classList.remove('lift');drag.el.style.transform='';document.body.style.overflow='';
-  const vis=$$('.lens').map(x=>x.dataset.k),p=prefs();
-  const order=[];let i=0;for(const k of p.order){order.push(vis.includes(k)?vis[i++]:k);}savePrefs(order);drag=null;toast('Order saved');}
+/* ---------- press and hold a lens: drag it anywhere, drag its edges to resize, tap off it to save ---------- */
+let drag=null,editing=null;
+const LH_MIN=110,LH_MAX=1100;
+function lensEdit(el){if(editing&&editing!==el)lensDone();editing=el;el.classList.add('edit');
+  if(!el.querySelector('.hdl')){el.insertAdjacentHTML('beforeend','<i class="hdl hr" data-h="r" aria-hidden="true"></i><i class="hdl hb" data-h="b" aria-hidden="true"></i><i class="hdl hc" data-h="c" aria-hidden="true"></i>');}
+  try{window.ConductorPage&&ConductorPage.top(false);}catch(e){}}
+function lensDone(){if(!editing)return;const el=editing;editing=null;el.classList.remove('edit','lift');$$('.hdl',el).forEach(x=>x.parentNode.removeChild(x));el.style.transform='';
+  const vis=$$('.lens').map(x=>x.dataset.k),p=prefs();const order=[];let i=0;for(const k of p.order){order.push(vis.includes(k)?vis[i++]:k);}
+  const size=p.size;$$('.lens').forEach(x=>{const w=x.classList.contains('half')?1:2,h=parseInt(x.dataset.h||'0',10)||0;if(w===2&&!h)delete size[x.dataset.k];else size[x.dataset.k]={w,h};});
+  savePrefs(order,size);toast('Layout saved');try{window.ConductorPage&&ConductorPage.top(true);}catch(e){}}
+window.beforeBack=()=>{if(editing){lensDone();return true;}return false;};
+function natural(el){const t=el.style.transform;el.style.transform='none';const r=el.getBoundingClientRect();el.style.transform=t;return r;}
+document.addEventListener('touchstart',e=>{const t=e.touches[0];const lh=e.target.closest('.lens');
+  if(editing&&lh!==editing&&!e.target.closest('.hdl')){lensDone();return;}   // tap off the lens: save
+  if(!lh||(e.target.closest('button,input,textarea,a')&&!editing))return;
+  const hd=e.target.closest('.hdl');
+  if(editing===lh){const r=natural(lh);
+    drag=hd?{el:lh,mode:hd.dataset.h,x0:t.clientX,y0:t.clientY,w0:r.width,h0:r.height,W:$('#lenses').getBoundingClientRect().width}
+      :{el:lh,mode:'move',gx:t.clientX-r.left,gy:t.clientY-r.top};
+    if(drag.mode==='move')lh.classList.add('lift');return;}
+  clearTimeout(window._hold);const x0=t.clientX,y0=t.clientY;
+  window._hold=setTimeout(()=>{lensEdit(lh);const r=natural(lh);drag={el:lh,mode:'move',gx:x0-r.left,gy:y0-r.top};lh.classList.add('lift');haptic();},480);},{passive:true});
+document.addEventListener('touchmove',e=>{if(!drag){clearTimeout(window._hold);return;}e.preventDefault();const t=e.touches[0],el=drag.el;
+  if(drag.mode==='move'){let r=natural(el);el.style.transform=`translate(${t.clientX-drag.gx-r.left}px,${t.clientY-drag.gy-r.top}px) scale(1.02)`;
+    el.style.pointerEvents='none';const under=document.elementFromPoint(t.clientX,t.clientY);el.style.pointerEvents='';
+    const o=under&&under.closest('.lens');
+    if(o&&o!==el&&o.parentNode===el.parentNode){const after=!!(el.compareDocumentPosition(o)&Node.DOCUMENT_POSITION_FOLLOWING);
+      if(after)o.after(el);else o.before(el);r=natural(el);el.style.transform=`translate(${t.clientX-drag.gx-r.left}px,${t.clientY-drag.gy-r.top}px) scale(1.02)`;haptic();}
+    if(t.clientY<80)scrollBy(0,-12);else if(t.clientY>innerHeight-160)scrollBy(0,12);return;}
+  const dx=t.clientX-drag.x0,dy=t.clientY-drag.y0;
+  if(drag.mode==='r'||drag.mode==='c'){const half=drag.w0+dx<drag.W*.62;if(half!==el.classList.contains('half')){el.classList.toggle('half',half);haptic();}}
+  if(drag.mode==='b'||drag.mode==='c'){const h=Math.round(Math.max(LH_MIN,Math.min(LH_MAX,drag.h0+dy)));el.dataset.h=h;el.style.height=h+'px';el.classList.add('sized');
+    if(t.clientY>innerHeight-120)scrollBy(0,10);}},{passive:false});
+function endDrag(){clearTimeout(window._hold);if(!drag)return;const el=drag.el;el.classList.remove('lift');el.style.transform='';drag=null;}
 document.addEventListener('touchend',endDrag);document.addEventListener('touchcancel',endDrag);
+// double tap a handle: the height goes back to automatic
+document.addEventListener('dblclick',e=>{const hd=e.target.closest('.hdl');if(!hd||!editing)return;editing.dataset.h='';editing.style.height='';editing.classList.remove('sized');haptic();});
+
 
 /* ---------- chat bar, typed or spoken ---------- */
 function chatSheet(){const s=sheet(`<h2>Conductor</h2><div class="msgs" id="msgs"></div>`);drawChat();return s;}
@@ -553,7 +591,7 @@ addEventListener('resize',fitDock);
 addEventListener('scroll',()=>{$('#bar').classList.toggle('solid',scrollY>innerHeight*.18);},{passive:true});
 window.onNativeShow=()=>load(false);
 window.onNativeReselect=()=>{window.scrollTo({top:0,behavior:'smooth'});load(true);};
-window.onNativeChange=()=>{if(!drag&&!document.querySelector('.lift'))lensesDraw();};
+window.onNativeChange=()=>{if(!drag&&!editing&&!document.querySelector('.lift'))lensesDraw();};
 useCustom((cached('lenses')||{}).lenses);D.gsc=cached('gsc');D.feed=cached('feed');D.lists=cached('lists');D.voice=cached('voice');D.brief=cached('brief');if(D.brief&&D.brief.links)D.links=D.brief.links;
 render();fitDock();load(false);
 setInterval(()=>{if(document.visibilityState!=='visible')return;$('#clock').textContent=hhmm(new Date());
