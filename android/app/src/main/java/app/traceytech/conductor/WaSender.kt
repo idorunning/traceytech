@@ -16,7 +16,9 @@ import android.view.accessibility.AccessibilityNodeInfo
  * Sends pin messages in WhatsApp with no tap. Nathan turns it on in Android's Accessibility settings.
  * It only looks at WhatsApp, and only acts while a message from the pin is waiting: it opens the chat
  * with the text typed in, checks the box holds that text, presses Send, then goes back.
- * A locked phone can't be driven, so a message waits and goes the moment the phone is unlocked.
+ * With the phone locked it tries, in order: the chat's notification Reply button (works locked, for a chat
+ * that messaged recently), then waking the phone when Smart Lock is keeping it unlocked, and otherwise the
+ * message waits and goes the moment the phone is unlocked.
  */
 class WaSender : AccessibilityService() {
     companion object {
@@ -38,6 +40,8 @@ class WaSender : AccessibilityService() {
     private var pkg = "com.whatsapp"
     private val unlocked = object : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) { kick() } }
     private val timeout = Runnable { val j = armed ?: return@Runnable; armed = null; fail(j) }
+    private var woke = false      // this service woke the screen, so it turns it off again when done
+    private var waking = 0L
 
     override fun onServiceConnected() {
         instance = this
@@ -52,19 +56,44 @@ class WaSender : AccessibilityService() {
         return pm.isInteractive && !km.isKeyguardLocked
     }
 
-    fun kick() = h.post {
+    fun kick(): Boolean = h.post {
         if (armed != null) return@post
         val j = synchronized(queue) {
             while (queue.isNotEmpty() && System.currentTimeMillis() - queue.first().at > 6 * 3600_000) queue.removeFirst()  // stale after 6 hours
             queue.firstOrNull()
         } ?: return@post
-        if (!usable()) { onResult?.invoke(j.who.name, false, true); return@post }
+        if (!usable()) {
+            // 1. locked: answer through the chat's notification Reply button, as a watch would
+            if (WaReplies.reply(this, j.who, j.text)) {
+                synchronized(queue) { queue.removeFirst() }
+                onResult?.invoke(j.who.name, true, false); h.postDelayed({ kick() }, 800); return@post
+            }
+            // 2. Smart Lock is keeping the phone unlocked: wake it, send, then switch the screen off again
+            val km = getSystemService(KeyguardManager::class.java)
+            if (!km.isDeviceLocked && System.currentTimeMillis() - waking > 20000) {
+                waking = System.currentTimeMillis()
+                try { startActivity(Intent(this, WakeActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_ANIMATION)); return@post }
+                catch (_: Exception) {}
+            }
+            // 3. really locked: wait for the unlock
+            onResult?.invoke(j.who.name, false, true); return@post
+        }
         synchronized(queue) { queue.removeFirst() }
         val i = Wa.intent(this, j.who.number, j.text)
         pkg = i.`package` ?: "com.whatsapp"
         armed = j; picked = false
         h.postDelayed(timeout, 15000)
         try { startActivity(i) } catch (e: Exception) { h.removeCallbacks(timeout); armed = null; fail(j) }
+    }
+
+    fun afterWake(ok: Boolean): Boolean = h.post {
+        if (ok && usable()) { woke = true; kick() }
+        else synchronized(queue) { queue.firstOrNull() }?.let { onResult?.invoke(it.who.name, false, true) }
+    }
+
+    private fun sleepIfWoke() {
+        val more = synchronized(queue) { queue.isNotEmpty() }
+        if (woke && !more && armed == null) { woke = false; performGlobalAction(GLOBAL_ACTION_LOCK_SCREEN) }
     }
 
     override fun onAccessibilityEvent(e: AccessibilityEvent) {
@@ -100,11 +129,13 @@ class WaSender : AccessibilityService() {
         onResult?.invoke(j.who.name, true, false)
         h.postDelayed({ performGlobalAction(GLOBAL_ACTION_BACK) }, 700)
         h.postDelayed({ kick() }, 1500)
+        h.postDelayed({ sleepIfWoke() }, 2500)
     }
 
     private fun fail(j: Job) {
         onResult?.invoke(j.who.name, false, false)
         Wa.notify(this, j.who.name, j.who.number, j.text)  // fall back to a tap
         h.postDelayed({ kick() }, 500)
+        h.postDelayed({ sleepIfWoke() }, 1500)
     }
 }
