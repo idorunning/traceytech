@@ -89,6 +89,7 @@ async function condContext(env,client){
     if(Array.isArray(client.shifts))ctx.shifts=client.shifts.slice(0,8).map(s=>condClip(s,60));
     if(Array.isArray(client.trips))ctx.trips=client.trips.slice(0,5).map(s=>condClip(s,140));
     if(Array.isArray(client.lenses))ctx.lensesOn=client.lenses.slice(0,12).map(s=>condClip(s,20));
+    if(Array.isArray(client.cleared))ctx.cleared=client.cleared.slice(-20).map(s=>condClip(s,160)).filter(Boolean);
     if(Array.isArray(client.shiftsData))ctx._shifts=client.shiftsData.slice(0,4).filter(s=>s&&typeof s==='object').map(s=>({kind:condClip(s.kind,2),start:Date.parse(s.start)||0,end:Date.parse(s.end)||0}));
   }
   try{ctx.myLenses=((await env.DB.prepare('SELECT spec,items FROM custom_lenses ORDER BY id LIMIT 20').all()).results||[]).map(x=>{const sp=JSON.parse(x.spec);
@@ -196,6 +197,7 @@ async function condBrief(env,client,fresh){
 - lens_notes: for each lens that has something worth saying, one short line in the voice of that lens's agent (for example schedule: "Two calls at 13:30 – one is probably a duplicate").
 - checks: leave empty.
 If little is going on, say so briefly and suggest one good use of the free time.
+Never bring back anything in Data.cleared: he swiped those away, so leave out those steps and ideas and anything that means the same, unless something new and urgent has happened to them.
 
 Signals (facts worked out by code):
 ${condSig(ctx)}

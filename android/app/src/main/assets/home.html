@@ -78,6 +78,7 @@ h1.speak .w{display:inline-block;opacity:0;filter:blur(10px);transform:translate
 .lh .k{flex:1;text-align:right;font-family:var(--f-data);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mist)}
 .lh .grip{color:#8f8e8a88;font-size:15px;letter-spacing:-2px;padding:4px 0 4px 8px}
 .lens.edit{box-shadow:inset 0 0 0 1.5px rgba(160,190,255,.55),0 0 30px -8px rgba(160,190,255,.35);touch-action:none;position:relative}
+.lmenu{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lmenu .pill{padding:14px 10px}.lmenu .pill.crit{color:var(--crit,#ff6b6b)}
 .lens.sized{display:flex;flex-direction:column;overflow:hidden}.lens.sized .lb{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 #lenses{display:grid;grid-template-columns:1fr 1fr;column-gap:12px;grid-auto-flow:row dense;align-items:start}
 #lenses>.lens{grid-column:span 2;min-width:0}#lenses>.lens.half{grid-column:span 1;padding:16px 14px}
@@ -171,7 +172,7 @@ h1.speak .w{display:inline-block;opacity:0;filter:blur(10px);transform:translate
   </section>
   <section class="sec" id="focusSec" hidden><header><h2>Focus</h2><span class="meta" id="focusMeta">Swipe</span></header>
     <div class="deck" id="deck"></div><div class="dots" id="dots"></div></section>
-  <section class="sec"><header><h2>Lenses</h2><span class="meta">Hold to move or resize</span></header><div id="lenses"></div>
+  <section class="sec"><header><h2>Lenses</h2><span class="meta">Hold a lens for options</span></header><div id="lenses"></div>
     <button class="newlens card reveal" id="newLens"><span class="plus">+</span><span class="ln-title">Design a lens</span><p>Describe it and Conductor builds it. A news topic, a website, or an API with your own key.</p></button></section>
   <p class="foot-note" id="footnote"></p>
 </div>
@@ -239,12 +240,12 @@ function noteFor(k){const n=((D.brief&&D.brief.lens_notes)||[]).find(x=>x.lens==
 function joinBtn(e){const u=joinOf(e);if(!u)return '';const soon=+e.s-Date.now()<15*6e4&&(e.e2||e.s)>Date.now();
   return `<div class="grid2"><button class="pill${soon?' solid':''}" data-join="${esc(u)}">Join ${esc(placeOf(e))}</button></div>`;}
 function evRow(e){const c=clashWith(e),on=isOnline(e);
-  return `<div class="rowi"><div class="tm">${e.allDay?'Day':esc(hhmm(e.s))}</div><div class="b"><div>${esc(e.title)}</div>
+  return `<div class="rowi" data-sw="x" data-hide="ev:${esc(e.id)}"><div class="tm">${e.allDay?'Day':esc(hhmm(e.s))}</div><div class="b"><div>${esc(e.title)}</div>
     <div class="s">${on?`<span class="onl">● ${esc(placeOf(e))}</span>`:e.where?esc(e.where):''}</div>${c?`<div class="s crit">During your ${esc(c.name.toLowerCase())} shift</div>`:''}${on?joinBtn(e):''}</div></div>`;}
 
 const R={};
 R.schedule=()=>{const now=new Date(),s=shiftOn(now),ev=events();
-  const today=ev.filter(e=>sameDay(e.s,now)&&(e.e2||e.s)>=now);const next=today.find(e=>!e.allDay);
+  const today=ev.filter(e=>sameDay(e.s,now)&&(e.e2||e.s)>=now&&!hidden('ev:'+e.id));const next=today.find(e=>!e.allDay);
   const title=next?`Next ${hhmm(next.s)} ${next.title}`:s.c!=='R'?`${s.name} shift ${now<s.start?'from '+hhmm(s.start):now<s.end?'until '+hhmm(s.end).replace('00:00','24:00'):'done'}`:'A clear day';
   let h=`<div class="ln-title">${esc(title)}</div>${noteFor('schedule')}`;
   h+=`<div class="rowi"><div class="tm">Shift</div><div class="b"><div>${esc(shiftTxt(s))}</div>${s.c!=='R'&&now<s.start?`<div class="s">Starts in ${esc(until(s.start))}</div>`:s.c!=='R'&&now<s.end?'<div class="s okc">On now</div>':''}</div></div>`;
@@ -253,8 +254,8 @@ R.schedule=()=>{const now=new Date(),s=shiftOn(now),ev=events();
   let w='<div class="week">';for(let i=1;i<=7;i++){const d=new Date(+now+i*DAY),sh=shiftOn(d),n=ev.filter(e=>sameDay(e.s,d)).length;
     w+=`<div class="day ${sh.c}"><div class="d">${esc(dayName(d).toUpperCase())}</div><div class="c">${sh.leave?'AL':sh.c==='R'?'–':sh.c}</div><div class="e">${n?n+' ev':''}</div></div>`;}
   return {html:h+w+'</div>',n:today.length,crit:!!(next&&+next.s-now<15*6e4)};};
-R.replies=()=>{const inv=(D.feed&&D.feed.invites)||[];if(!inv.length)return null;
-  return {n:inv.length,html:`<div class="ln-title">${inv.length} invite${inv.length>1?'s':''} waiting</div>${noteFor('replies')}`+inv.slice(0,4).map(e=>`<div class="rowi" data-inv="${esc(e.id)}"><div class="b"><div>${esc(e.title)}</div><div class="s">${esc(e.allDay?shortDay(e.start):shortDay(e.start)+' '+hhmm(e.start))}${e.org?' · from '+esc(e.org):''}</div>
+R.replies=()=>{const inv=((D.feed&&D.feed.invites)||[]).filter(e=>!hidden('inv:'+e.id));if(!inv.length)return null;
+  return {n:inv.length,html:`<div class="ln-title">${inv.length} invite${inv.length>1?'s':''} waiting</div>${noteFor('replies')}`+inv.slice(0,4).map(e=>`<div class="rowi" data-sw="x" data-hide="inv:${esc(e.id)}" data-inv="${esc(e.id)}"><div class="b"><div>${esc(e.title)}</div><div class="s">${esc(e.allDay?shortDay(e.start):shortDay(e.start)+' '+hhmm(e.start))}${e.org?' · from '+esc(e.org):''}</div>
     <div class="grid2"><button class="pill solid" data-rsvp="accepted">Accept</button><button class="pill" data-rsvp="tentative">Maybe</button><button class="pill" data-rsvp="declined">Decline</button></div></div></div>`).join('')};};
 R.lists=()=>{const L=D.lists;if(!L||!L.lists)return null;const open=(L.todos||[]).filter(t=>t.state==='open');
   const withItems=L.lists.map(l=>({l,items:open.filter(t=>t.list===l.id)})).filter(x=>x.items.length);if(!withItems.length)return null;
@@ -266,11 +267,11 @@ R.lists=()=>{const L=D.lists;if(!L||!L.lists)return null;const open=(L.todos||[]
     top.map(t=>{const d=rank(t),lt=d<Date.now();return `<div class="rowi" data-sw="x" data-swact="tick" data-todo="${t.id}"><button class="tick" data-tick="${t.id}" aria-label="Done"></button><div class="b"><div>${esc(t.text)}</div><div class="s">${esc(nm.get(t.list)||'')}${t.due?` · <span class="${lt?'crit':''}">${esc(dueTxt(t.due))}</span>`:''}</div></div></div>`;}).join('')};};
 R.inbox=()=>{const m=((D.feed&&D.feed.emails)||[]).filter(x=>!x.bulk&&!hidden('mail:'+(x.thread||x.id)));if(!m.length)return null;
   return {n:m.length,html:`<div class="ln-title">${m.length} from real people</div>${noteFor('inbox')}`+m.filter(x=>!hidden('mail:'+(x.thread||x.id))).slice(0,5).map(x=>`<div class="rowi" data-sw="x" data-hide="mail:${esc(x.thread||x.id)}" data-mail="${esc(x.thread||x.id)}"><div class="b"><div>${esc(x.subject||'(no subject)')}</div><div class="s">${esc(String(x.from||'').replace(/<.*>/,'').trim())} · ${esc(String(x.snippet||'').slice(0,90))}</div></div></div>`).join('')};};
-R.out=()=>{const now=Date.now(),ev=events().filter(e=>e.where&&!isOnline(e)&&+e.s>now-36e5&&+e.s<now+36*36e5);
+R.out=()=>{const now=Date.now(),ev=events().filter(e=>e.where&&!isOnline(e)&&+e.s>now-36e5&&+e.s<now+36*36e5&&!hidden('out:'+e.id));
   const er=D.lists&&D.lists.lists?(()=>{const l=D.lists.lists.find(x=>x.cat==='town'||x.name==='Errands');return l?(D.lists.todos||[]).filter(t=>t.list===l.id&&t.state==='open'):[];})():[];
   if(!ev.length&&!er.length)return null;
   let h=`<div class="ln-title">${ev.length?'Next place: '+esc(ev[0].where.split(',')[0]):'Errands'}</div>${noteFor('out')}`;
-  h+=ev.slice(0,2).map(e=>`<div class="rowi"><div class="tm">${esc(hhmm(e.s))}</div><div class="b"><div>${esc(e.title)}</div><div class="s">${esc(e.where)}${sameDay(e.s,now)?'':' · '+esc(shortDay(e.s))}</div>
+  h+=ev.slice(0,2).map(e=>`<div class="rowi" data-sw="x" data-hide="out:${esc(e.id)}"><div class="tm">${esc(hhmm(e.s))}</div><div class="b"><div>${esc(e.title)}</div><div class="s">${esc(e.where)}${sameDay(e.s,now)?'':' · '+esc(shortDay(e.s))}</div>
     <div class="grid2"><button class="pill" data-dir="${esc(e.where)}">Directions</button></div></div></div>`).join('');
   if(er.length)h+=`<div class="rowi"><div class="b"><div>${er.length} errand${er.length>1?'s':''} to do while you're out</div><div class="s">${esc(er.slice(0,3).map(t=>t.text).join(' · '))}</div></div></div>`;
   return {html:h,n:ev.length+er.length};};
@@ -278,16 +279,16 @@ R.voice=()=>{const rows=((D.voice&&D.voice.rows)||[]).filter(n=>n.state==='pendi
   const wait=rows.filter(n=>n.state==='pending').length;
   return {n:rows.length,crit:wait>0,html:`<div class="ln-title">${wait?wait+' waiting for your OK':'Today\'s notes'}</div>${noteFor('voice')}`+rows.slice(0,4).map(n=>`<div class="rowi" data-sw="x" data-swact="voice" data-vn="${n.id}"><div class="b"><div>${esc(n.summary||n.title||n.transcript||'Voice note')}</div><div class="s">${esc(hhmm(n.created))}${n.state==='pending'?' · <span class="warnc">waiting for your OK</span>':''}</div>
     ${n.state==='pending'?`<div class="grid2">${n.intent==='calendar'?'<button class="pill solid" data-va="calendar">Add to calendar</button>':n.intent==='email'?'<button class="pill solid" data-va="email">Send email</button>':''}<button class="pill" data-va="todo">Make a to-do</button><button class="pill" data-va="dismiss">Dismiss</button></div>`:''}</div></div>`).join('')};};
-R.trips=()=>{const now=new Date(),up=TRIPS.filter(t=>+t.start+t.days*DAY>now&&+t.start-now<200*DAY);if(!up.length)return null;let crit=false;
+R.trips=()=>{const now=new Date(),up=TRIPS.filter(t=>+t.start+t.days*DAY>now&&+t.start-now<200*DAY&&!hidden('trip:'+t.key));if(!up.length)return null;let crit=false;
   const h=up.map(t=>{const d=Math.ceil((t.start-now)/DAY);let warn='';
     if(t.key==='krakow'){const w=[];for(let i=0;i<t.days;i++){const s=shiftOn(+t.start+i*DAY);if(s.c!=='R')w.push(s);}
       if(w.length)crit=true;warn=w.length?`<div class="s crit">You're due to work ${w.length} of the ${t.days} days. Request leave.</div>`:'<div class="s okc">Leave is sorted.</div>';}
-    return `<div class="rowi"><div class="tm" style="width:70px;font:300 30px var(--f-text);letter-spacing:-.03em">${d<=0?'Now':d}</div><div class="b"><div>${esc(t.title)}</div><div class="s">${esc(shortDay(t.start))}${d>0?' · in '+d+' days':''}</div>${warn}</div></div>`;}).join('');
+    return `<div class="rowi" data-sw="x" data-hide="trip:${esc(t.key)}"><div class="tm" style="width:70px;font:300 30px var(--f-text);letter-spacing:-.03em">${d<=0?'Now':d}</div><div class="b"><div>${esc(t.title)}</div><div class="s">${esc(shortDay(t.start))}${d>0?' · in '+d+' days':''}</div>${warn}</div></div>`;}).join('');
   return {n:up.length,crit,html:`<div class="ln-title">${esc(up[0].title)}</div>${noteFor('trips')}`+h};};
 R.conns=()=>{const p=[];if(D.feedErr)p.push(['Google',D.feedErr]);if(D.feed&&D.feed.errors)Object.entries(D.feed.errors).slice(0,2).forEach(([k,v])=>p.push([k,v]));
   try{const s=JSON.parse(N.state());if(!s.signedIn)p.push(['TraceyTech','Not signed in']);if(s.fob&&s.fob.on&&!s.fob.connected)p.push(['Voice fob',s.fob.status]);}catch(e){}
-  if(!p.length)return null;
-  return {n:p.length,crit:true,html:`<div class="ln-title">Something needs fixing</div>`+p.map(([a,b])=>`<div class="rowi"><div class="b"><div>${esc(a)}</div><div class="s crit">${esc(String(b).slice(0,140))}</div></div></div>`).join('')+'<div class="grid2"><button class="pill" data-web="1">Fix in TraceyTech</button></div>'};};
+  const q=p.filter(([a])=>!hidden('conn:'+a));if(!q.length)return null;
+  return {n:q.length,crit:true,html:`<div class="ln-title">Something needs fixing</div>`+q.map(([a,b])=>`<div class="rowi" data-sw="x" data-hide="conn:${esc(a)}"><div class="b"><div>${esc(a)}</div><div class="s crit">${esc(String(b).slice(0,140))}</div></div></div>`).join('')+'<div class="grid2"><button class="pill" data-web="1">Fix in TraceyTech</button></div>'};};
 
 /* ---------- Conductor: the hero, the focus deck and the scene ---------- */
 const lensName=k=>LENSES[k]?LENSES[k].name:'Conductor';
@@ -351,6 +352,14 @@ R.seo=()=>{const g=D.gsc;if(!g)return null;
   return {html:h,n:Math.max(1,(g.problems||[]).length+(g.chances||[]).length),crit:(g.problems||[]).some(x=>/down/.test(x))};};
 
 /* ---------- things you swiped away stay away (two weeks, this phone only) ---------- */
+function clearKey(t){return String(t||'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim().slice(0,70);}
+function stepKey(s){return 'step:'+(s.ref||clearKey(s.text));}
+function clearedTexts(){try{return JSON.parse(localStorage.getItem('cio_cleared')||'[]');}catch(e){return [];}}
+function noteCleared(t){if(!t)return;const a=clearedTexts().filter(x=>x!==t);a.push(String(t).slice(0,160));try{localStorage.setItem('cio_cleared',JSON.stringify(a.slice(-30)));}catch(e){}}
+function tidy(b){if(!b||typeof b!=='object')return b;
+  if(Array.isArray(b.steps))b.steps=b.steps.filter(s=>!hidden(stepKey(s))&&!hidden('step:'+clearKey(s.text)));
+  if(Array.isArray(b.ideas))b.ideas=b.ideas.filter(x=>!hidden('idea:'+clearKey(x.text)));
+  return b;}
 function hiddenMap(){try{return JSON.parse(localStorage.getItem('cio_hidden')||'{}');}catch(e){return {};}}
 function hidden(k){return !!hiddenMap()[k];}
 function hide(k){const m=hiddenMap(),now=Date.now();m[k]=now;for(const x in m)if(now-m[x]>14*864e5)delete m[x];try{localStorage.setItem('cio_hidden',JSON.stringify(m));}catch(e){}}
@@ -384,13 +393,13 @@ async function swiped(el,s){
   if(el.id==='toast'){el.classList.remove('on');return;}
   if(el.classList.contains('m')){D.chat.splice(+el.dataset.ci,1);drawChat();learn('conductor','chat_cleared');return;}
   if(el.classList.contains('fc')){const c=cards()[+el.dataset.ci];if(!c)return;
-    if(c.kind==='idea'){const x=D.brief.ideas[c.i];learn('conductor','idea_dismissed',x&&x.text);D.brief.ideas.splice(c.i,1);toast('Not now. Conductor will not suggest it again this week.');}
-    else{const x=D.brief.steps[c.i];learn(x&&x.lens||'conductor','step_cleared',x&&x.text);D.brief.steps.splice(c.i,1);toast('Cleared');}
+    if(c.kind==='idea'){const x=D.brief.ideas[c.i];learn('conductor','idea_dismissed',x&&x.text);if(x){hide('idea:'+clearKey(x.text));noteCleared(x.text);}D.brief.ideas.splice(c.i,1);toast('Cleared. Conductor will not bring it back.');}
+    else{const x=D.brief.steps[c.i];learn(x&&x.lens||'conductor','step_cleared',x&&x.text);if(x){hide(stepKey(x));hide('step:'+clearKey(x.text));noteCleared(x.text);}D.brief.steps.splice(c.i,1);toast('Cleared. Conductor will not bring it back.');}
     deckDraw();heroDraw();return;}
   if(el.dataset.swact==='tick'){const id=Number(el.dataset.todo);const r=await api('POST','/api/lists',{op:'state',todo:id,state:'done'});
     if(r.ok){learn('lists','done_swipe');const t=(D.lists.todos||[]).find(x=>x.id===id);if(t)t.state='done';toast('Done');}else toast('Could not tick that off');lensesDraw();return;}
   if(el.dataset.swact==='voice'){const r=await api('POST','/api/voice/act',{id:Number(el.dataset.vn),action:'dismiss'});if(r.ok){learn('voice','dismiss_swipe');toast('Dismissed');load();}else{toast('Could not dismiss it');lensesDraw();}return;}
-  if(el.dataset.hide){hide(el.dataset.hide);learn(el.closest('.lens')?.dataset.k?.startsWith('c')?'custom':(el.closest('.lens')?.dataset.k||'conductor'),'cleared');lensesDraw();toast('Cleared. It stays hidden on this phone.');return;}
+  if(el.dataset.hide){hide(el.dataset.hide);noteCleared((el.querySelector('.b>div')||{}).textContent);learn(el.closest('.lens')?.dataset.k?.startsWith('c')?'custom':(el.closest('.lens')?.dataset.k||'conductor'),'cleared');lensesDraw();toast('Cleared. It stays hidden on this phone.');return;}
 }
 
 /* ---------- lenses you design yourself, by describing them ---------- */
@@ -411,7 +420,7 @@ function customLens(l,preview){const noKey=l.needsKey&&!l.hasKey;
   if(!preview)h+=`<div class="grid2"><button class="pill" data-lchange="${l.id}">Change</button><button class="pill" data-lrefresh="${l.id}">Refresh</button></div>`;
   return {html:h,n:l.items.length||1,crit:false};}
 function putCustom(l){useCustom((D.custom||[]).filter(x=>x.id!==l.id).concat(l).sort((a,b)=>a.id-b.id));}
-function designer(l,text){D.dz={id:l?l.id:null,busy:false};
+function designer(l,text){D.dz={id:l?l.id:null,busy:false,hist:[]};
   sheet(`<h2>${l?'Change '+esc(l.name):'New lens'}</h2>
    <p class="muted" style="margin:0">${l?'Say what to change. For example: only Kent stories, show ten, or add Sky News.':'Describe what it should watch: a news topic, a website, or an API. If it needs your own key, you can paste it after.'}</p>
    <textarea class="t" id="dzq" rows="3" placeholder="${l?'Only show court cases':'BBC news headlines about police and law'}"></textarea>
@@ -423,9 +432,13 @@ async function dzRun(){const q=$('#dzq');const t=(q&&q.value||'').trim();if(!t){
   D.dz.busy=true;$('#dzgo').disabled=true;q.blur();haptic();
   $('#dzout').innerHTML='<p class="agent" style="margin-top:14px">Designing it, then testing it on the real site. This can take up to a minute.</p><div class="skel"></div><div class="skel" style="width:70%"></div><div class="skel" style="width:85%"></div>';
   if(window.Env)Env.thinkGoal=1;
-  const was=D.dz.id;const r=await api('POST','/api/lenses',{op:'design',text:t,id:D.dz.id});
+  const was=D.dz.id;const r=await api('POST','/api/lenses',{op:'design',text:t,id:D.dz.id,history:D.dz.hist.slice(-10)});
   if(window.Env)Env.thinkGoal=0;D.dz.busy=false;const go=$('#dzgo');if(go)go.disabled=false;
   if(!$('#dzout'))return;
+  D.dz.hist.push({who:'me',text:t});
+  if(r.ok&&r.json.question){D.dz.hist.push({who:'c',text:r.json.question});
+    $('#dzout').innerHTML=`<div class="m c" style="max-width:100%;margin-top:14px">${esc(r.json.question)}</div>`;q.value='';q.placeholder='Your answer';setTimeout(()=>q.focus(),200);return;}
+  if(r.ok&&r.json.reply)D.dz.hist.push({who:'c',text:r.json.reply});
   if(!r.ok){$('#dzout').innerHTML=`<p class="empty" style="margin-top:12px">${esc(r.json.error||'Could not build that. Try again.')}</p>`;return;}
   const l=r.json.lens;D.dz.id=l.id;learn('custom',was?'changed':'made');putCustom(l);lensesDraw();
   dzShow(l,(r.json.reply||'Done.')+(r.json.repaired?'\n\nMy first design found nothing when I tested it, so I fixed it and tested again.':''));
@@ -465,18 +478,18 @@ function context(){const now=new Date(),sh=[],sd=[];for(let i=0;i<3;i++){const d
     if(s.c!=='R')sd.push({kind:s.c,start:s.start.toISOString(),end:s.end.toISOString()});}
   const y=shiftOn(+now-DAY);if(y.c!=='R'&&y.end>now)sd.unshift({kind:y.c,start:y.start.toISOString(),end:y.end.toISOString()});
   const trips=TRIPS.filter(t=>+t.start>now).map(t=>{let x=t.title+' from '+shortDay(t.start)+' for '+t.days+' days';if(t.key==='krakow'){let w=0;for(let i=0;i<t.days;i++)if(shiftOn(+t.start+i*DAY).c!=='R')w++;x+=w?`; due to work ${w} of those days, leave not booked`:'; leave sorted';}return x;});
-  const p=prefs();return {shifts:sh,shiftsData:sd,trips,lenses:p.order.filter(k=>!p.off.has(k))};}
+  const p=prefs();return {shifts:sh,shiftsData:sd,trips,lenses:p.order.filter(k=>!p.off.has(k)),cleared:clearedTexts().slice(-20)};}
 let loading=false;
 async function load(fresh){if(loading)return;loading=true;
   const [f,l,v,c,cl]=await Promise.all([api('GET','/api/google/feed'),api('GET','/api/lists'),api('GET','/api/voice'),api('GET','/api/conductor'),api('GET','/api/lenses')]);
   if(cl.ok)useCustom(cl.json.lenses);
   api('GET','/api/search-console').then(g=>{if(g.ok){D.gsc=g.json;if(!drag)lensesDraw();}});
   if(f.ok){D.feed=f.json;D.feedErr='';}else if(f.code&&f.code!==401)D.feedErr=f.json.error||'Google is not answering';
-  if(l.ok)D.lists=l.json;if(v.ok)D.voice=v.json;if(c.ok){D.links=c.json.links||D.links;if(c.json.brief&&!D.brief)D.brief=c.json.brief;}
+  if(l.ok)D.lists=l.json;if(v.ok)D.voice=v.json;if(c.ok){D.links=c.json.links||D.links;if(c.json.brief&&!D.brief)D.brief=tidy(c.json.brief);}
   render();loading=false;brief(fresh);if(cl.ok&&(cl.json.lenses||[]).length)customRefresh(0);}
 async function brief(fresh){if(D.briefBusy)return;D.briefBusy=true;heroDraw();
   const r=await api('POST','/api/conductor',{op:'brief',fresh:!!fresh,context:context()});D.briefBusy=false;
-  if(r.ok&&r.json.headline){D.brief=r.json;if(r.json.links)D.links=r.json.links;render();}else heroDraw();}
+  if(r.ok&&r.json.headline){D.brief=tidy(r.json);if(r.json.links)D.links=r.json.links;render();}else heroDraw();}
 
 /* ---------- taps ---------- */
 document.addEventListener('click',async e=>{const b=e.target.closest('button,[data-mail]');if(!b)return;
@@ -500,6 +513,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
   if(b.id==='newLens'){learn('custom','new');designer(null);return;}
   if(b.dataset.url!=null){learn('custom','open');if(b.dataset.url)N.openUrl(b.dataset.url);return;}
   if(b.dataset.lchange){const l=(D.custom||[]).find(x=>x.id===+b.dataset.lchange);if(l){designer(l);dzShow(l,'');}return;}
+  if(b.dataset.lm){lensMenuDo(b.dataset.lm);return;}
   if(b.dataset.lrefresh){b.disabled=true;b.textContent='Looking…';const r=await customRefresh(+b.dataset.lrefresh,true);if(!r.ok){b.disabled=false;b.textContent='Refresh';toast(esc(r.json.error||'Could not refresh'));}return;}
   if(b.dataset.keysave){const id=+b.dataset.keysave,inp=$(`[data-keyin="${id}"]`),v=(inp&&inp.value||'').trim();if(!v){toast('Paste the key first');return;}
     b.disabled=true;const r=await api('POST','/api/lenses',{op:'key',id,value:v});b.disabled=false;
@@ -515,7 +529,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button,[da
   if(b.id==='lensesBtn'){N.open('settings');return;}
   if(b.dataset.share){const x=D.brief.ideas[+b.dataset.share];learn('conductor','share_draft');N.share('draft.txt','text/plain',x.draft);return;}
   if(b.dataset.ideaOk!=null){learn('conductor','idea_useful');b.closest('.fc').style.opacity=.5;toast('Thanks. Conductor will suggest more like this.');return;}
-  if(b.dataset.ideaNo!=null){const x=D.brief.ideas[+b.dataset.ideaNo];learn('conductor','idea_dismissed',x&&x.text);D.brief.ideas.splice(+b.dataset.ideaNo,1);deckDraw();toast('Not now. Conductor will not suggest it again this week.');return;}
+  if(b.dataset.ideaNo!=null){const x=D.brief.ideas[+b.dataset.ideaNo];learn('conductor','idea_dismissed',x&&x.text);if(x){hide('idea:'+clearKey(x.text));noteCleared(x.text);}D.brief.ideas.splice(+b.dataset.ideaNo,1);deckDraw();toast('Not now. Conductor will not suggest it again this week.');return;}
 });
 
 /* ---------- press and hold a lens: drag it anywhere, drag its edges to resize, tap off it to save ---------- */
@@ -539,7 +553,22 @@ document.addEventListener('touchstart',e=>{const t=e.touches[0];const lh=e.targe
       :{el:lh,mode:'move',gx:t.clientX-r.left,gy:t.clientY-r.top};
     if(drag.mode==='move')lh.classList.add('lift');return;}
   clearTimeout(window._hold);const x0=t.clientX,y0=t.clientY;
-  window._hold=setTimeout(()=>{lensEdit(lh);const r=natural(lh);drag={el:lh,mode:'move',gx:x0-r.left,gy:y0-r.top};lh.classList.add('lift');haptic();},480);},{passive:true});
+  window._hold=setTimeout(()=>{haptic();lensMenu(lh);},480);},{passive:true});
+function lensMenu(el){const k=el.dataset.k,L=LENSES[k]||{},c=L.custom;
+  sheet(`<h2 style="margin:4px 0 14px">${esc(L.name||'Lens')}</h2><div class="lmenu">
+    <button class="pill" data-lm="move">Move or resize</button>
+    <button class="pill" data-lm="refresh">Refresh</button>
+    <button class="pill" data-lm="hide">Hide</button>
+    ${c?'<button class="pill" data-lm="change">Change it</button><button class="pill crit" data-lm="remove">Remove</button>':''}</div>
+    <p class="muted" style="font-size:13px;margin:12px 2px 0">${c?'Hide keeps it, out of sight. Remove deletes it.':'Bring a hidden lens back in Settings, Lenses.'}</p>`);
+  window._lm=k;}
+async function lensMenuDo(a){const k=window._lm,el=$(`.lens[data-k="${k}"]`),L=LENSES[k]||{},c=L.custom;
+  if(a==='move'){closeSheet();if(el){lensEdit(el);toast('Drag it to move. Drag the blue tabs to resize. Tap off it to save.');}return;}
+  if(a==='refresh'){closeSheet();toast('Refreshing '+esc(L.name||'lens'));if(c){const r=await customRefresh(c.id,true);if(!r.ok)toast(esc(r.json.error||'Could not refresh'));}else load(true);return;}
+  if(a==='hide'){closeSheet();const p=prefs();p.off.add(k);try{N.setLensPrefs(JSON.stringify({order:p.order,off:[...p.off],size:p.size}));}catch(e){}learn(c?'custom':k,'lens_hidden');lensesDraw();toast(esc(L.name||'Lens')+' hidden');return;}
+  if(a==='change'&&c){closeSheet();setTimeout(()=>designer(c),250);return;}
+  if(a==='remove'&&c){const b=$('[data-lm="remove"]');if(b&&!b.dataset.sure){b.dataset.sure='1';b.textContent='Tap again to remove';return;}
+    const r=await api('POST','/api/lenses',{op:'delete',id:c.id});closeSheet();if(r.ok){useCustom((D.custom||[]).filter(x=>x.id!==c.id));lensesDraw();toast('Lens removed');}else toast('Could not remove it');}}
 document.addEventListener('touchmove',e=>{if(!drag){clearTimeout(window._hold);return;}e.preventDefault();const t=e.touches[0],el=drag.el;
   if(drag.mode==='move'){let r=natural(el);el.style.transform=`translate(${t.clientX-drag.gx-r.left}px,${t.clientY-drag.gy-r.top}px) scale(1.02)`;
     el.style.pointerEvents='none';const under=document.elementFromPoint(t.clientX,t.clientY);el.style.pointerEvents='';
@@ -592,7 +621,7 @@ addEventListener('scroll',()=>{$('#bar').classList.toggle('solid',scrollY>innerH
 window.onNativeShow=()=>load(false);
 window.onNativeReselect=()=>{window.scrollTo({top:0,behavior:'smooth'});load(true);};
 window.onNativeChange=()=>{if(!drag&&!editing&&!document.querySelector('.lift'))lensesDraw();};
-useCustom((cached('lenses')||{}).lenses);D.gsc=cached('gsc');D.feed=cached('feed');D.lists=cached('lists');D.voice=cached('voice');D.brief=cached('brief');if(D.brief&&D.brief.links)D.links=D.brief.links;
+useCustom((cached('lenses')||{}).lenses);D.gsc=cached('gsc');D.feed=cached('feed');D.lists=cached('lists');D.voice=cached('voice');D.brief=tidy(cached('brief'));if(D.brief&&D.brief.links)D.links=D.brief.links;
 render();fitDock();load(false);
 setInterval(()=>{if(document.visibilityState!=='visible')return;$('#clock').textContent=hhmm(new Date());
   if(D.brief&&D.brief.validUntil&&Date.now()>Date.parse(D.brief.validUntil)&&!D.briefBusy)brief(false);},30000);

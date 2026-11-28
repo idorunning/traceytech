@@ -22,7 +22,7 @@ async function lensTables(env){
 
 /* ---------- the design Claude writes ---------- */
 const LENS_SCHEMA={type:'object',additionalProperties:false,
-  required:['name','color','summary','sources','include','exclude','ai_filter','max_items','refresh_minutes','key','pasted_key','reply'],properties:{
+  required:['name','color','summary','sources','include','exclude','ai_filter','max_items','refresh_minutes','key','pasted_key','reply','question'],properties:{
   name:{type:'string'},color:{type:'string',enum:LENS_COLORS},summary:{type:'string'},
   sources:{type:'array',items:{type:'object',additionalProperties:false,
     required:['kind','url','label','items_path','title_field','link_field','date_field','text_field'],properties:{
@@ -32,7 +32,7 @@ const LENS_SCHEMA={type:'object',additionalProperties:false,
   ai_filter:{type:'string'},max_items:{type:'integer'},refresh_minutes:{type:'integer'},
   key:{type:'object',additionalProperties:false,required:['needed','how','param','where_to_get'],properties:{
     needed:{type:'boolean'},how:{type:'string',enum:['none','header','bearer','query']},param:{type:'string'},where_to_get:{type:'string'}}},
-  pasted_key:{type:'string'},reply:{type:'string'}}};
+  pasted_key:{type:'string'},reply:{type:'string'},question:{type:'string'}}};
 
 const LENS_SYSTEM=`You design "lenses" for Nathan's Conductor IO app. A lens is a card on his home screen that watches one source of information and shows the few items that matter. Nathan is a UK police officer (Kent) who also runs websites and builds apps. UK English, short plain sentences.
 You turn his description into a design the server can run with no further help:
@@ -45,7 +45,9 @@ You turn his description into a design the server can run with no further help:
 - Google APIs on www.googleapis.com or searchconsole.googleapis.com (Search Console sites, sitemaps, searchAnalytics GET endpoints) are read with his connected Google sign-in automatically: set key.needed false for them. He also has a built-in Search Console lens with clicks, top searches and problems; mention it in reply when he asks for Search Console.
 - key: needed true only for an API that needs his own key; how = header (param = header name), bearer, or query (param = query parameter name); where_to_get = one sentence on where he gets the key. Never put a key in a URL. If he pasted a key in his message, copy it exactly into pasted_key, else "".
 - name: two or three words. color: pick one that suits it. summary: one sentence on what it shows.
-- reply: one or two sentences to Nathan saying what you built and anything he must do (for example paste a key). No promises the server cannot keep.`;
+- reply: one or two sentences to Nathan saying what you built and anything he must do (for example paste a key). No promises the server cannot keep.
+- He speaks casually and often by voice, so read for what he means, not the exact words, and use the conversation so far: a short message like "just Kent" or "more of them" changes the current design.
+- question: "" almost always. Only when you truly cannot tell what he wants (two very different lenses would fit), ask one short plain question here; the server then builds nothing and shows him your question.`;
 
 function lensClean(d,old){
   const n=(v,a,b,def)=>{v=Math.round(Number(v));return Number.isFinite(v)?Math.max(a,Math.min(b,v)):def;};
@@ -172,11 +174,13 @@ async function lensRun(env,spec,key){
 }
 
 /* Design (or change) a lens from words, test it, repair it once if it finds nothing, then save. */
-async function lensDesign(env,text,row){
+async function lensDesign(env,text,row,history){
   const old=row?JSON.parse(row.spec):null;
-  const ask=old?`Current design:\n${JSON.stringify(old)}\n\nNathan wants this change: ${text}\n\nReturn the whole new design.`:`Nathan wants this lens: ${text}`;
-  const a=await condAI(env,LENS_SYSTEM,ask,LENS_SCHEMA,'medium');
+  const conv=(Array.isArray(history)?history:[]).slice(-10).filter(m=>m&&typeof m==='object').map(m=>`${m.who==='me'?'Nathan':'You'}: ${condClip(m.text,400)}`).join('\n');
+  const ask=(conv?`The conversation so far:\n${conv}\n\n`:'')+(old?`Current design:\n${JSON.stringify(old)}\n\nNathan now says: ${text}\n\nReturn the whole new design.`:`Nathan wants this lens: ${text}`);
+  const a=await condAI(env,LENS_SYSTEM,ask,LENS_SCHEMA,'high');
   if(!a||!a.data)return {error:'Conductor could not design that just now. Try again in a moment.'};
+  const qn=condClip(a.data.question,300);if(qn&&a.engine==='claude')return {question:qn};
   let spec=lensClean(a.data,old),reply=condClip(a.data.reply,400);const pasted=condClip(a.data.pasted_key,400);
   if(!spec.sources.length)return {error:'Conductor could not find a safe web address for that. Try naming the website.'};
   let key=row?await lensKeyGet(env,row.id):null;
@@ -184,7 +188,7 @@ async function lensDesign(env,text,row){
   let run=await lensRun(env,spec,key),repaired=false;
   const bad=r=>!r.items.length&&!(r.needsKey||r.problems.some(p=>/refused/.test(p)&&spec.key.needed));
   if(bad(run)){ // adversarial check: show Claude what actually happened and make it fix the design
-    const b=await condAI(env,LENS_SYSTEM,`${ask}\n\nYou proposed:\n${JSON.stringify(spec)}\n\nThe server tested it and it found nothing:\n- ${run.problems.join('\n- ')||'no items'}\n\nFix the design so it really returns items: change the sources (Google News search is a safe fallback), loosen the words, or soften ai_filter. Return the whole design.`,LENS_SCHEMA,'medium');
+    const b=await condAI(env,LENS_SYSTEM,`${ask}\n\nDo not ask a question this time.\n\nYou proposed:\n${JSON.stringify(spec)}\n\nThe server tested it and it found nothing:\n- ${run.problems.join('\n- ')||'no items'}\n\nFix the design so it really returns items: change the sources (Google News search is a safe fallback), loosen the words, or soften ai_filter. Return the whole design.`,LENS_SCHEMA,'high');
     if(b&&b.data){const s2=lensClean(b.data,old);if(s2.sources.length){const r2=await lensRun(env,s2,key);if(r2.items.length||!run.items.length){spec=s2;run=r2;repaired=true;reply=condClip(b.data.reply,400)||reply;}}}
   }
   const now=new Date().toISOString();let id=row&&row.id;
@@ -224,7 +228,7 @@ async function lensRoutes(r,env,u){
   if(op==='design'){const t=condClip(b.text,1500);if(t.length<4)return json({error:'Describe the lens first'},400);
     if(b.id!=null&&!row)return json({error:'That lens has gone'},404);
     if(!row){const c=await env.DB.prepare('SELECT COUNT(*) AS n FROM custom_lenses').first();if(c&&c.n>=LENS_MAX)return json({error:`You have ${LENS_MAX} lenses. Delete one first.`},400);}
-    const out=await lensDesign(env,t,row);return json(out,out.error?422:200);}
+    const out=await lensDesign(env,t,row,b.history);return json(out,out.error?422:200);}
   if(op==='refresh'){ // the app calls this on open; each lens only looks again when it is due
     const rows=(await env.DB.prepare('SELECT * FROM custom_lenses ORDER BY id').all()).results||[];
     const pick=row?[row]:rows;
