@@ -169,6 +169,19 @@ class FobService : Service() {
 
     private fun adapter(): BluetoothAdapter? = getSystemService(BluetoothManager::class.java)?.adapter
 
+    /* Battery (firmware 0.5.3+): the link idles at LOW_POWER so the fob's radio wakes rarely; it goes to HIGH for a
+       recording or a screen message, and drops back a few seconds after the last packet or write. */
+    private var hi = false
+    private val slow = object : Runnable { override fun run() {
+        if (rx != null) { h.postDelayed(this, 3000); return }
+        try { gatt?.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_LOW_POWER) } catch (_: Exception) {}
+        hi = false } }
+    private fun fast() {
+        val g = gatt ?: return
+        if (!hi) { try { g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH) } catch (_: Exception) {}; hi = true }
+        h.removeCallbacks(slow); h.postDelayed(slow, 3000)
+    }
+
     private fun begin() {
         if (stopped) return
         val a = adapter()
@@ -187,21 +200,22 @@ class FobService : Service() {
         override fun onScanFailed(errorCode: Int) { scanning = false; h.postDelayed({ begin() }, 30000) }
     }
 
-    private fun scan() {
+    private fun scan(patient: Boolean = false) {
         val s = adapter()?.bluetoothLeScanner ?: return
-        set("Looking for your fob…", "Turn the fob on and keep it near the phone.", false); note()
+        if (!patient) { set("Looking for your fob…", "Turn the fob on and keep it near the phone.", false); note() }
         scanning = true
         try {
             s.startScan(
                 listOf(ScanFilter.Builder().setDeviceName(NAME).build(),
                     ScanFilter.Builder().setServiceUuid(ParcelUuid(SVC)).build()),
-                ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanCb)
-        } catch (e: Exception) { scanning = false }
+                ScanSettings.Builder().setScanMode(if (patient) ScanSettings.SCAN_MODE_LOW_POWER else ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanCb)
+        } catch (e: Exception) { scanning = false; h.postDelayed({ begin() }, 30000); return }
+        if (patient) return  // keeps listening quietly until the fob shows up
         h.postDelayed({
             if (scanning) {
                 stopScan()
-                set("Fob not found", "Turn the fob on. The phone keeps looking every minute.", false); note()
-                h.postDelayed({ begin() }, 60000)
+                set("Fob not found", "Press the fob's button. The phone keeps listening for it.", false); note()
+                h.postDelayed({ if (!stopped && gatt == null && !scanning) scan(true) }, 1500)
             }
         }, 20000)
     }
@@ -221,7 +235,7 @@ class FobService : Service() {
 
     private fun drop() {
         gatt?.let { try { it.close() } catch (_: Exception) {} }
-        gatt = null; ctl = null; rx = null; ops.clear(); busy = false
+        gatt = null; ctl = null; rx = null; ops.clear(); busy = false; hi = false; h.removeCallbacks(slow)
         connected = false
     }
 
@@ -230,7 +244,7 @@ class FobService : Service() {
             if (g != gatt) return@post
             if (newState == BluetoothProfile.STATE_CONNECTED) {
                 set("Connecting…", "Setting up the link.")
-                g.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_HIGH)
+                hi = false; fast()  // fast while setting up, then idles at low power
                 if (!g.requestMtu(247)) g.discoverServices()
             } else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
                 val wasRx = rx != null
@@ -323,6 +337,7 @@ class FobService : Service() {
             val total = u32(p, 4).toInt()
             if (total <= 0 || total > 48000 * 2 * 65) return
             rx = Rx(total, u32(p, 8).toInt())
+            fast()
             wakeOn()
             set("Receiving your note…", "")
             note()
@@ -344,10 +359,11 @@ class FobService : Service() {
         if (off <= r.len && off + n <= r.buf.size) { System.arraycopy(p, 5, r.buf, off, n); r.len = off + n }
         if ((p[4].toInt() and 1) != 0 || off > r.len) ack()
         h.removeCallbacks(idle); h.postDelayed(idle, 250) // the window's last packet was lost: ack anyway
+        fast()
         if (r.total > 0) set("Receiving your note… ${r.len * 100 / r.total}%")
     }
 
-    private fun status(ok: Boolean) { write(byteArrayOf(3, if (ok) 1 else 0)); write(byteArrayOf(1)) }
+    private fun status(ok: Boolean) { fast(); write(byteArrayOf(3, if (ok) 1 else 0)); write(byteArrayOf(1)) }
 
     // ---- the fob's screen (firmware 0.5.2+; older firmware ignores these) ----
 
@@ -355,11 +371,11 @@ class FobService : Service() {
     private fun fobText(head: String, line: String) {
         val b = ascii(head.trim() + if (line.isNotBlank()) "\n" + line.trim() else "").toByteArray(Charsets.US_ASCII).let { it.copyOf(minOf(it.size, 180)) }
         if (b.isEmpty()) return
-        write(byteArrayOf(4) + b); write(byteArrayOf(1))
+        fast(); write(byteArrayOf(4) + b); write(byteArrayOf(1))
     }
     private fun fobAsk(id: Long, q: String, a: String, b: String) {
         val t = ascii(q.trim() + "\n" + a.trim() + "\n" + b.trim()).toByteArray(Charsets.US_ASCII).let { it.copyOf(minOf(it.size, 180)) }
-        write(byteArrayOf(5, id.toByte(), (id shr 8).toByte(), (id shr 16).toByte(), (id shr 24).toByte()) + t); write(byteArrayOf(1))
+        fast(); write(byteArrayOf(5, id.toByte(), (id shr 8).toByte(), (id shr 16).toByte(), (id shr 24).toByte()) + t); write(byteArrayOf(1))
     }
     /** Shows the server's result on the fob. Returns true when it asked a question instead (no status until it is answered). */
     private fun showResult(j: org.json.JSONObject): Boolean {
