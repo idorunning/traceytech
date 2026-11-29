@@ -23,8 +23,8 @@ android {
         applicationId = "app.traceytech.conductor"
         minSdk = 33
         targetSdk = 36
-        versionCode = 111
-        versionName = "1.9.2"
+        versionCode = 112
+        versionName = "1.9.3"
     }
 
     signingConfigs {

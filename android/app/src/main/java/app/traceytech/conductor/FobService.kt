@@ -52,6 +52,28 @@ class FobService : Service() {
         val AUD: UUID = UUID.fromString("beb5483e-36e1-4688-b7f5-ea07361b26a8")
         val CTL: UUID = UUID.fromString("cba1d466-344c-4be3-ab3f-189f80dd7518")
         val CCCD: UUID = UUID.fromString("00002902-0000-1000-8000-00805f9b34fb")
+        // wireless update (firmware 0.5.5+, see noteai-fob/firmware/OTA_PROTOCOL.md)
+        val OTA_IN: UUID = UUID.fromString("e2a1b3c4-0001-4b8e-9f00-5e1fa0b70001")
+        val OTA_OUT: UUID = UUID.fromString("e2a1b3c4-0002-4b8e-9f00-5e1fa0b70002")
+        val INFO: UUID = UUID.fromString("e2a1b3c4-0003-4b8e-9f00-5e1fa0b70003")
+        /** "NoteAI fob 0.5.5" once read; empty on firmware with no wireless update. */
+        @Volatile var firmware = ""; private set
+        /** What the pin update is doing, for Settings. Empty when no update has run. */
+        @Volatile var ota = ""; private set
+        @Volatile var otaBusy = false; private set
+        @Volatile private var self: FobService? = null
+        /** Starts a wireless update with a .bin image. Returns a reason when it cannot start. */
+        fun update(img: ByteArray): String? {
+            val s = self ?: return "Turn on Keep fob connected first."
+            if (!connected) return "Connect the pin first."
+            if (firmware.isEmpty()) return "This pin's firmware is too old for wireless updates. Update it once by cable."
+            if (otaBusy) return "An update is already running."
+            if (img.size < 1024 || img.size > 3_000_000) return "That doesn't look like a pin firmware file."
+            if ((img[0].toInt() and 255) != 0xE9) return "That isn't a pin firmware .bin file."
+            s.h.post { s.otaStart(img) }
+            return null
+        }
+        private fun otaSay(t: String, busy: Boolean) { ota = t; otaBusy = busy; main.post { listener?.invoke() } }
         const val NAME = "M5StickS3-Mic"
         private const val NOTE_ID = 7001
 
@@ -106,6 +128,7 @@ class FobService : Service() {
     private var ackSoon = false
 
     // GATT allows one operation at a time: queue them
+    private var otaIn: BluetoothGattCharacteristic? = null
     private val ops = ArrayDeque<() -> Boolean>()
     private var busy = false
     private val opTimeout = Runnable { busy = false; next() }
@@ -122,6 +145,7 @@ class FobService : Service() {
     override fun onBind(i: Intent?): IBinder? = null
 
     override fun onCreate() {
+        self = this
         super.onCreate()
         running = true
         registerReceiver(btState, IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED))
@@ -150,6 +174,8 @@ class FobService : Service() {
     }
 
     override fun onDestroy() {
+        if (self === this) self = null
+        if (otaBusy) otaSay("The update stopped because the fob was switched off.", false)
         stopped = true
         running = false
         try { unregisterReceiver(btState) } catch (_: Exception) {}
@@ -173,7 +199,7 @@ class FobService : Service() {
        recording or a screen message, and drops back a few seconds after the last packet or write. */
     private var hi = false
     private val slow = object : Runnable { override fun run() {
-        if (rx != null) { h.postDelayed(this, 3000); return }
+        if (rx != null || img != null) { h.postDelayed(this, 3000); return }
         try { gatt?.requestConnectionPriority(BluetoothGatt.CONNECTION_PRIORITY_LOW_POWER) } catch (_: Exception) {}
         hi = false } }
     private fun fast() {
@@ -235,7 +261,9 @@ class FobService : Service() {
 
     private fun drop() {
         gatt?.let { try { it.close() } catch (_: Exception) {} }
-        gatt = null; ctl = null; rx = null; ops.clear(); busy = false; hi = false; h.removeCallbacks(slow)
+        if (img != null && otaPhase != 4) otaEnd("The pin disconnected during the update. Nothing was installed, so try again.")
+        else if (img != null) otaEnd("Installed. The pin is restarting with the new firmware.")
+        gatt = null; ctl = null; otaIn = null; rx = null; ops.clear(); busy = false; hi = false; h.removeCallbacks(slow)
         connected = false
     }
 
@@ -272,6 +300,11 @@ class FobService : Service() {
             ctl = c
             g.setCharacteristicNotification(a, true)
             a.getDescriptor(CCCD)?.let { d -> enqueue { g.writeDescriptor(d, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS } }
+            otaIn = s.getCharacteristic(OTA_IN)
+            s.getCharacteristic(OTA_OUT)?.let { o -> g.setCharacteristicNotification(o, true)
+                o.getDescriptor(CCCD)?.let { d -> enqueue { g.writeDescriptor(d, BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE) == BluetoothStatusCodes.SUCCESS } } }
+            val inf = s.getCharacteristic(INFO)
+            if (inf != null) enqueue { g.readCharacteristic(inf) } else firmware = ""
             write(byteArrayOf(1, (mtu and 255).toByte(), (mtu shr 8 and 255).toByte()))
             enqueue {
                 set("Connected", "Ready. Hold the fob button, speak, let go. Works with the phone locked.", true); note()
@@ -284,7 +317,11 @@ class FobService : Service() {
 
         override fun onCharacteristicChanged(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray) {
             val v = value.copyOf()
-            h.post { onPkt(v) }
+            if (c.uuid == OTA_OUT) h.post { onOta(v) } else h.post { onPkt(v) }
+        }
+        override fun onCharacteristicRead(g: BluetoothGatt, c: BluetoothGattCharacteristic, value: ByteArray, st: Int) {
+            val v = String(value, Charsets.US_ASCII).trim()
+            h.post { if (c.uuid == INFO && st == BluetoothGatt.GATT_SUCCESS) { firmware = v; main.post { listener?.invoke() } }; done() }
         }
     }
 
@@ -364,6 +401,75 @@ class FobService : Service() {
     }
 
     private fun status(ok: Boolean) { fast(); write(byteArrayOf(3, if (ok) 1 else 0)); write(byteArrayOf(1)) }
+
+    // ---- wireless update: 0x10 ask, the pin asks Nathan (SIDE allows), 0x11 data with 4 KB acks, 0x12 install ----
+
+    private var img: ByteArray? = null
+    private var otaPhase = 0          // 1 asking, 2 sending, 3 finishing, 4 installed
+    private var sent = 0; private var acked = 0; private var gen = 0
+    private val otaAsk = Runnable { if (otaPhase == 1) { otaWrite(byteArrayOf(0x13)); otaEnd("Nobody pressed SIDE on the pin, so nothing changed.") } }
+    private val otaStall = object : Runnable { override fun run() {
+        if (otaPhase != 2) return
+        sent = acked; gen++; otaPump()
+        h.postDelayed(this, 5000) } }
+
+    private fun le(v: Int) = byteArrayOf(v.toByte(), (v shr 8).toByte(), (v shr 16).toByte(), (v shr 24).toByte())
+    private fun otaWrite(b: ByteArray, noResp: Boolean = false) = enqueue {
+        val g = gatt; val c = otaIn
+        if (g == null || c == null) false
+        else g.writeCharacteristic(c, b, if (noResp) BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE else BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT) == BluetoothStatusCodes.SUCCESS
+    }
+
+    fun otaStart(b: ByteArray) {
+        if (otaIn == null || gatt == null) { otaSay("Connect the pin first.", false); return }
+        img = b; otaPhase = 1; sent = 0; acked = 0; gen++
+        val crc = CRC32().apply { update(b) }.value.toInt()
+        wakeOn(); fast()
+        otaWrite(byteArrayOf(0x10) + le(b.size) + le(crc))
+        otaSay("Look at the pin and press SIDE to allow the update.", true)
+        h.postDelayed(otaAsk, 35000)
+    }
+
+    private fun otaPump() {
+        val b = img ?: return
+        val per = (mtu - 8).coerceIn(20, 500)
+        val g0 = gen
+        while (sent < b.size && sent - acked < 8192) {
+            val off = sent; val n = minOf(per, b.size - off)
+            val pkt = byteArrayOf(0x11) + le(off) + b.copyOfRange(off, off + n)
+            enqueue { if (gen != g0 || otaPhase != 2) false else { val g = gatt; val c = otaIn
+                g != null && c != null && g.writeCharacteristic(c, pkt, BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE) == BluetoothStatusCodes.SUCCESS } }
+            sent += n
+        }
+        fast()
+    }
+
+    private fun onOta(p: ByteArray) {
+        if (p.size < 9 || tag(p) != "NAU1") return
+        val code = p[4].toInt() and 255; val v = u32(p, 5).toInt()
+        val b = img ?: return
+        when (code) {
+            1 -> if (otaPhase == 1) { h.removeCallbacks(otaAsk); otaPhase = 2; sent = 0; acked = 0; gen++
+                otaSay("Sending the update… 0%. Keep the pin near the phone.", true); otaPump(); h.postDelayed(otaStall, 5000) }
+            0 -> { h.removeCallbacks(otaAsk); otaEnd(when (v) { 1 -> "The update was declined on the pin (or it timed out). Nothing changed."
+                2 -> "The pin couldn't take that file (too big or it couldn't start)."; 3 -> "The pin is busy. Try again in a moment."; else -> "The pin said no." }) }
+            2 -> if (otaPhase == 2) { acked = maxOf(acked, v); h.removeCallbacks(otaStall); h.postDelayed(otaStall, 5000)
+                otaSay("Sending the update… ${acked.toLong() * 100 / b.size}%. Keep the pin near the phone.", true)
+                if (acked >= b.size) { otaPhase = 3; h.removeCallbacks(otaStall); otaWrite(byteArrayOf(0x12)); otaSay("Checking and installing on the pin…", true) }
+                else otaPump() }
+            3 -> if (otaPhase == 2) { sent = v; acked = minOf(acked, v); gen++; otaPump() }
+            4 -> { otaPhase = 4; h.removeCallbacks(otaStall); otaSay("Installed. The pin is restarting with the new firmware.", true) }
+            5 -> otaEnd("The update failed: " + when (v) { 1 -> "the pin stopped hearing the phone."; 2 -> "too much data was sent."
+                3 -> "the pin couldn't write to its memory."; 4 -> "the file isn't valid firmware."; 5 -> "the file length was wrong."
+                6 -> "the file was damaged on the way."; else -> "code $v." } + " The old firmware is still running, so try again.")
+        }
+    }
+
+    private fun otaEnd(msg: String) {
+        h.removeCallbacks(otaAsk); h.removeCallbacks(otaStall)
+        img = null; otaPhase = 0; gen++
+        wakeOff(); otaSay(msg, false)
+    }
 
     // ---- the fob's screen (firmware 0.5.2+; older firmware ignores these) ----
 

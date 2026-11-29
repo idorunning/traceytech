@@ -94,7 +94,10 @@ class Bridge(private val a: MainActivity) {
                 .put("connected", FobService.connected)
                 .put("status", FobService.status)
                 .put("detail", FobService.detail)
-                .put("known", p.getString(Prefs.FOB_ADDR, null) != null))
+                .put("known", p.getString(Prefs.FOB_ADDR, null) != null)
+                .put("firmware", FobService.firmware)
+                .put("ota", FobService.ota)
+                .put("otaBusy", FobService.otaBusy))
             .put("waAliases", Wa.aliases(a))
             .put("prefs", JSONObject()
                 .put(Prefs.SYNC_MIN, p.getInt(Prefs.SYNC_MIN, 15))
@@ -134,6 +137,28 @@ class Bridge(private val a: MainActivity) {
         if (!Wa.canRead(a)) return "{\"allowed\":false,\"list\":[]}"
         Wa.search(a, q.take(40)).forEach { arr.put(org.json.JSONObject().put("name", it.name).put("number", it.number)) }
         return org.json.JSONObject().put("allowed", true).put("list", arr).toString()
+    }
+
+    /** Wireless pin update from a .bin the page read (base64). Returns "" when it started, else the reason. */
+    @JavascriptInterface fun fobUpdate(b64: String): String = try {
+        FobService.update(android.util.Base64.decode(b64, android.util.Base64.DEFAULT)) ?: ""
+    } catch (_: Exception) { "Could not read that file." }
+
+    /** Same, from an https link: downloads it first. The answer comes back through the fob status. */
+    @JavascriptInterface fun fobUpdateUrl(url: String): String {
+        if (!url.startsWith("https://")) return "Use an https:// link to the .bin file."
+        Thread {
+            val r = try {
+                val c = java.net.URL(url).openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 15000; c.readTimeout = 30000; c.instanceFollowRedirects = true
+                if (c.responseCode != 200) "The link answered ${c.responseCode}." else {
+                    val b = c.inputStream.use { it.readBytes() }
+                    FobService.update(b)
+                }
+            } catch (_: Exception) { "Could not download that file." }
+            main.post { if (r != null) js("window.onFobUpdateError&&onFobUpdateError(${org.json.JSONObject.quote(r)})"); changed() }
+        }.start()
+        return ""
     }
 
     @JavascriptInterface fun permission(what: String) = main.post { a.askPermission(what) }.let {}

@@ -98,6 +98,8 @@ function render(){
   <section class="card"><h2>Voice fob</h2>
     <div class="line"><span class="dot ${f.connected?'on':f.on?'busy':''}"></span><div class="l"><div>${esc(f.status)}</div><div class="s">${esc(f.detail)}</div></div></div>
     <div class="btns"><button class="pill solid" data-fob="toggle">${f.on?'Disconnect':'Connect fob'}</button>${f.known?'<button class="pill" data-fob="forget">Forget fob</button>':''}<button class="pill" data-fob="open">Voice notes</button></div>
+    ${f.firmware?`<div class="line"><div class="l">Pin firmware<div class="s">${esc(f.firmware.replace(/^NoteAI fob\s*/,''))}</div></div><button class="pill" id="otaBtn"${f.otaBusy?' disabled':''}>Update pin</button></div>`:''}
+    ${f.ota?`<p class="muted" style="margin:6px 16px 10px${f.otaBusy?';color:var(--warn,#e3b341)':''}">${esc(f.ota)}</p>`:''}
   </section>
   <section class="card"><h2>WhatsApp names</h2>
     <p class="muted" style="margin:0 0 8px">The nickname you say to the pin, and who it sends to.</p>
@@ -132,6 +134,20 @@ document.addEventListener('change',e=>{const L=e.target.dataset.lens;
   if(L){const p=lensPrefs();const off=new Set(p.off||[]);if(e.target.checked)off.delete(L);else off.add(L);N.setLensPrefs(JSON.stringify({order:p.order||[],off:[...off],size:p.size||{}}));haptic();return;}
   const k=e.target.dataset.p;if(!k)return;N.setPref(k,e.target.type==='checkbox'?String(e.target.checked):e.target.value);haptic();});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='otaBtn'){sheet(`<h2 style="margin:4px 0 6px">Update the pin</h2>
+    <p class="muted" style="margin:0 0 14px">Choose the new firmware (.bin). When it starts, look at the pin and press SIDE to allow it. It takes 1 to 3 minutes: keep the pin near the phone.</p>
+    <input type="file" id="otaFile" hidden>
+    <div class="btns"><button class="pill solid" id="otaPick">Choose .bin file</button></div>
+    <label class="wa-lab" style="margin-top:14px">Or a link to the .bin<input id="otaUrl" class="wa-in" type="url" placeholder="https://…/NoteAI_Fob_v5_5.bin" autocomplete="off"></label>
+    <div class="btns"><button class="pill" id="otaGo">Download and update</button></div>`);
+    $('#otaFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+      if(!/\.bin$/i.test(f.name)){toast('Choose the .bin file');return;}
+      const r=new FileReader();r.onload=()=>{const b64=String(r.result).split(',')[1]||'';const why=N.fobUpdate(b64);
+        if(why){toast(esc(why),5000);return;}closeSheet();haptic();toast('Look at the pin and press SIDE',5000);render();};r.readAsDataURL(f);});
+    return;}
+  if(b.id==='otaPick'){$('#otaFile').click();return;}
+  if(b.id==='otaGo'){const u=$('#otaUrl').value.trim();if(!u){toast('Paste the link first');return;}const why=N.fobUpdateUrl(u);if(why){toast(esc(why),5000);return;}
+    closeSheet();toast('Downloading. Then look at the pin and press SIDE',5000);return;}
   if(b.id==='waAdd'){waContacts();return;}
   if(b.id==='waGroup'){waNick({name:'',number:''},true);return;}
   if(b.dataset.wapick){const c=(WAPICK||[])[+b.dataset.wapick];if(c)waNick(c,false);return;}
@@ -152,6 +168,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='signOut'){const s=sheet('<h2>Sign out of TraceyTech?</h2><p class="muted">Reminders and voice notes stop until you sign in again.</p><div class="actions"><button class="pill" id="no">Cancel</button><button class="pill danger" id="yes">Sign out</button></div>');
     $('#no',s).onclick=closeSheet;$('#yes',s).onclick=()=>{closeSheet();N.signOut();};}
 });
+window.onFobUpdateError=m=>toast(esc(m),5000);
 window.onNativeChange=render;window.onNativeShow=()=>{render();loadMem();if($('#waRes'))waSearch();};window.onNativeReselect=window.onNativeShow;
 render();loadMem();setInterval(()=>{if(document.visibilityState==='visible'&&!document.querySelector('select:focus,input:focus,#sheet.on'))render();},5000);
 </script>

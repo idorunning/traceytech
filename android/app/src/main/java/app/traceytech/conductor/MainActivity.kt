@@ -130,7 +130,10 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         immersive()
-        FobService.listener = { fobUi(); bridge.changed() }
+        FobService.listener = { fobUi(); bridge.changed()
+            // keep the screen on while the pin is updating, as the update protocol asks
+            if (FobService.otaBusy) window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+            else window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
         fobUi()
         // Coming back to the app: if the fob is meant to be on but the service died, start it again (allowed now we are on screen)
         if (Prefs.of(this).getBoolean(Prefs.FOB_ON, false) && !FobService.running) FobService.start(this)
