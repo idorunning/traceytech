@@ -399,5 +399,5 @@ export default {
       return json({ error: 'Something went wrong. Please try again.' }, 503);
     }
   },
-  async scheduled(event, env, ctx) { ctx.waitUntil(monitor(env).catch(e => console.error('monitor failed', String(e)))); }
+  async scheduled(event, env, ctx) { if (env.PREVIEW) return; ctx.waitUntil(monitor(env).catch(e => console.error('monitor failed', String(e)))); }
 };

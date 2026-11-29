@@ -2,7 +2,7 @@
 name = "traceytech-web"
 main = "worker.js"
 compatibility_date = "2026-11-25"
-workers_dev = false
+workers_dev = true   # preview addresses on workers.dev; switch off once the domain is attached
 
 rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = false }]
 
