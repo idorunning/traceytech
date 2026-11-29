@@ -49,23 +49,30 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_TAB = "tab"
-        const val TAB_HOME = "home"
+        const val TAB_HOME = "home"             // www.traceytech.co.uk, the website
+        const val TAB_PORTAL = "portal"         // portal.traceytech.co.uk, the staff portal
         const val TAB_LISTS = "lists"
         const val TAB_VOICE = "voice"
         const val TAB_SETTINGS = "settings"
+        /** Sign-in, voice notes and the background jobs (fob uploads, reminders, WhatsApp) still run on traceytech.app. */
         private const val SITE = "https://traceytech.app"
+        private const val WEB = "https://www.traceytech.co.uk"
+        private const val PORTAL_HOST = "portal.traceytech.co.uk"
+        private const val PORTAL = "https://$PORTAL_HOST"
+        /** Tells the app when a page is scrolled to the top, so pull-down-to-refresh only starts there. */
+        private const val TOP_JS = "(function(){if(window.__ttTop)return;window.__ttTop=1;var P=window.ConductorPage;" +
+            "function sc(e){for(;e&&e!==document.body&&e!==document.documentElement;e=e.parentElement){var s=getComputedStyle(e);" +
+            "if(/(auto|scroll)/.test(s.overflowY)&&e.scrollHeight>e.clientHeight+2)return e;}return document.scrollingElement||document.documentElement;}" +
+            "function r(t){try{P&&P.top(sc(t).scrollTop<=0&&(window.scrollY||0)<=0);}catch(e){}}" +
+            "document.addEventListener('touchstart',function(e){r(e.target)},{passive:true,capture:true});" +
+            "document.addEventListener('scroll',function(e){r(e.target===document?document.body:e.target)},{passive:true,capture:true});})()"
         private const val LOCAL = "https://appassets.androidplatform.net/assets/"
     }
 
     private lateinit var content: FrameLayout
     private lateinit var nav: LinearLayout
-    private lateinit var home: WebView          // traceytech.app itself: sign-in, and "Open TraceyTech site"
-    private lateinit var cond: WebView          // the Conductor home, built into the app
-    private lateinit var homeBox: FrameLayout
-    private lateinit var homeSite: View
-    private lateinit var homeCond: View
-    private var siteOpen = false                // the person chose to look at the website from the Conductor home
-    private var condMic: PhoneMic? = null
+    private lateinit var home: WebView          // the TraceyTech website
+    private lateinit var portal: WebView        // the staff portal
     private lateinit var voice: WebView
     private lateinit var lists: WebView
     private lateinit var settings: WebView
@@ -148,7 +155,6 @@ class MainActivity : ComponentActivity() {
         super.onPause()
         pausedAt = System.currentTimeMillis()
         if (::mic.isInitialized) mic.stop()
-        condMic?.stop()
         tts?.stop()
         FobService.listener = null
         CookieManager.getInstance().flush()
@@ -178,9 +184,9 @@ class MainActivity : ComponentActivity() {
         content = FrameLayout(this)
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        home = site(SITE + "/")
+        home = web(WEB + "/")
+        portal = web(PORTAL + "/")
         voice = site(SITE + "/voice")
-        cond = local("home.html")
         lists = local("lists.html")
         settings = local("settings.html")
 
@@ -188,13 +194,10 @@ class MainActivity : ComponentActivity() {
         voiceBox.addView(fobStrip(), LinearLayout.LayoutParams(-1, -2))
         voiceBox.addView(micPanel(), LinearLayout.LayoutParams(-1, -2))
         voiceBox.addView(pull(voice), LinearLayout.LayoutParams(-1, 0, 1f))
-        homeSite = pull(home); homeCond = pull(cond)
-        homeBox = FrameLayout(this).apply {
-            addView(homeCond, FrameLayout.LayoutParams(-1, -1)); addView(homeSite, FrameLayout.LayoutParams(-1, -1))
-        }
+        val homeBox = pull(home); val portalBox = pull(portal)
         val listsBox = pull(lists); val settingsBox = pull(settings)
 
-        listOf(homeBox, listsBox, voiceBox, settingsBox).forEach { content.addView(it, FrameLayout.LayoutParams(-1, -1)); it.visibility = View.GONE }
+        listOf(homeBox, portalBox, listsBox, voiceBox, settingsBox).forEach { content.addView(it, FrameLayout.LayoutParams(-1, -1)); it.visibility = View.GONE }
 
         nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -206,6 +209,7 @@ class MainActivity : ComponentActivity() {
         root.addView(nav, LinearLayout.LayoutParams(-1, -2))
         addBack()
         addTab(TAB_HOME, "Home", R.drawable.ic_tab_home, homeBox)
+        addTab(TAB_PORTAL, "Portal", R.drawable.ic_tab_portal, portalBox)
         addTab(TAB_LISTS, "Lists", R.drawable.ic_tab_lists, listsBox)
         addTab(TAB_VOICE, "Voice", R.drawable.ic_tab_voice, voiceBox)
         addTab(TAB_SETTINGS, "Settings", R.drawable.ic_tab_settings, settingsBox)
@@ -225,18 +229,17 @@ class MainActivity : ComponentActivity() {
         setContentView(root)
     }
 
-    /** Back: a page closes its own sheet first, then web history, then the site, then Home. The arrow never leaves the app. */
+    /** Back: a page closes its own sheet first, then web history, then Home. The arrow never leaves the app. */
     fun goBack(system: Boolean) {
         val w = current()
         val native = {
             when {
                 w != null && w.canGoBack() -> w.goBack()
-                w === home && siteOpen && Net.signedIn() -> closeSite()
                 tab != TAB_HOME -> show(TAB_HOME)
                 system -> moveTaskToBack(true)
             }
         }
-        if (w == null || w === home || w === voice) { native(); return }
+        if (w == null || w === home || w === portal || w === voice) { native(); return }
         w.evaluateJavascript("(function(){try{return window.onNativeBack&&onNativeBack()?1:0}catch(e){return 0}})()") { r -> if (r != "1") native() }
     }
 
@@ -287,8 +290,7 @@ class MainActivity : ComponentActivity() {
 
     private fun refresh(w: WebView) {
         if (Net.signedIn()) Sync.now(this)
-        if (w === home || w === voice) w.reload()
-        else if (w === cond) { w.evaluateJavascript("window.onNativeReselect&&onNativeReselect()", null); w.postDelayed({ swipes[w]?.isRefreshing = false }, 1200) }
+        if (w === home || w === portal || w === voice) w.reload()
         else {
             w.evaluateJavascript("window.onNativeShow&&onNativeShow()", null)
             w.postDelayed({ swipes[w]?.isRefreshing = false }, 900)
@@ -296,45 +298,16 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshAll() {
-        if ("site" in loaded) home.reload()
+        if (TAB_PORTAL in loaded) portal.reload()
         if (TAB_VOICE in loaded) voice.reload()
         localViews().forEach { it.evaluateJavascript("window.onNativeShow&&onNativeShow()", null) }
     }
 
-    /** Home is the Conductor once signed in. Signed out (or asked for), it is the TraceyTech website. */
-    private fun homeMode() {
-        val site = siteOpen || !Net.signedIn()
-        homeSite.visibility = if (site) View.VISIBLE else View.GONE
-        homeCond.visibility = if (site) View.GONE else View.VISIBLE
-    }
-
-    /** From the Conductor home: "Fix in TraceyTech" or Settings, "Open TraceyTech site". */
-    fun openSite(path: String = "/") {
-        siteOpen = true
-        if (path == "/#map" && loaded.contains("site")) home.evaluateJavascript("try{openMap()}catch(e){}", null)
-        else if (path != "/") { loaded.add("site"); home.loadUrl(SITE + path) }
-        else if (!loaded.contains("site")) { loaded.add("site"); home.loadUrl(SITE + "/") }
-        show(TAB_HOME)
-    }
-
-    private fun closeSite() { siteOpen = false; show(TAB_HOME) }
-
-    /** The Conductor chat bar's microphone. Nothing is saved: the words come back as a question. */
-    fun conductorMic(start: Boolean) {
-        val m = condMic ?: PhoneMic(this, "/api/conductor/audio", { j ->
-            cond.evaluateJavascript("window.onMicText&&onMicText(" + JSONObject.quote(j.optString("text")) + ")", null)
-        }) { busy, title, detail ->
-            val st = when { title == "Listening…" -> "listening"; title == "Thinking…" -> "thinking"; busy -> "busy"; title == "Done" -> "idle"; else -> "error" }
-            cond.evaluateJavascript("window.onMicState&&onMicState(" + JSONObject.quote(st) + "," + JSONObject.quote(if (st == "idle") "" else "$title $detail".trim()) + ")", null)
-        }.also { condMic = it }
-        if (!start) { m.stop(); return }
-        if (!has(Manifest.permission.RECORD_AUDIO)) {
-            afterPerms = { if (has(Manifest.permission.RECORD_AUDIO)) cond.evaluateJavascript("window.onMicState&&onMicState('error','Microphone ready. Hold the mic and speak.')", null) }
-            permLauncher.launch(arrayOf(Manifest.permission.RECORD_AUDIO))
-            return
-        }
-        window.decorView.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
-        m.start()
+    /** Opens a portal page (from a link on the website, or a notification) in the Portal tab. */
+    fun openPortal(url: String) {
+        loaded.add(TAB_PORTAL)
+        portal.loadUrl(url)
+        show(TAB_PORTAL)
     }
 
     private var tts: android.speech.tts.TextToSpeech? = null
@@ -352,15 +325,17 @@ class MainActivity : ComponentActivity() {
 
     private fun reselect() {
         when (tab) {
-            TAB_HOME -> if (current() === home) { home.scrollTo(0, 0); home.reload() } else cond.evaluateJavascript("window.onNativeReselect&&onNativeReselect()", null)
-            TAB_VOICE -> voice.reload()
+            TAB_HOME -> home.evaluateJavascript("scrollTo({top:0,behavior:'smooth'})", null)
+            TAB_PORTAL, TAB_VOICE -> current()?.reload()
             else -> current()?.evaluateJavascript("window.onNativeReselect&&onNativeReselect()", null)
         }
     }
 
     fun show(target: String) {
-        val agent = target.endsWith("#agent")          // a lists-agent notification opens the suggestions
-        val key = target.removeSuffix("#agent")
+        // "lists#agent" opens the lists agent's suggestions; "portal#email" opens that portal section
+        val key = target.substringBefore('#')
+        val frag = target.substringAfter('#', "").takeIf { Regex("^[a-z]{1,20}$").matches(it) } ?: ""
+        val agent = key == TAB_LISTS && frag == "agent"
         val k = if (tabs.containsKey(key)) key else TAB_HOME
         tab = k
         tabs.forEach { (name, pair) ->
@@ -372,15 +347,17 @@ class MainActivity : ComponentActivity() {
             ic.setColorFilter(col); t.setTextColor(col)
             t.typeface = if (on) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
         }
-        if (k == TAB_HOME) homeMode()
         val w = current() ?: return
-        val first = loaded.add(if (w === home) "site" else k)
-        if (first) w.loadUrl((w.tag as String) + if (agent) "#agent" else "")
+        val first = loaded.add(k)
+        if (w === portal && frag.isNotEmpty()) {
+            if (first) w.loadUrl("$PORTAL/#$frag") else w.evaluateJavascript("location.hash=" + JSONObject.quote(frag), null)
+        }
+        else if (first) w.loadUrl((w.tag as String) + if (agent) "#agent" else "")
         else w.evaluateJavascript(if (agent) "window.onNativeOpenAgent&&onNativeOpenAgent()" else "window.onNativeShow&&onNativeShow()", null)
     }
 
     private fun current(): WebView? = when (tab) {
-        TAB_HOME -> if (homeSite.visibility == View.VISIBLE) home else cond; TAB_LISTS -> lists; TAB_VOICE -> voice; TAB_SETTINGS -> settings; else -> null
+        TAB_HOME -> home; TAB_PORTAL -> portal; TAB_LISTS -> lists; TAB_VOICE -> voice; TAB_SETTINGS -> settings; else -> null
     }
 
     private fun fobStrip(): View {
@@ -497,9 +474,9 @@ class MainActivity : ComponentActivity() {
 
     fun signedOut() {
         CookieManager.getInstance().removeAllCookies { CookieManager.getInstance().flush() }
-        loaded.remove("site"); loaded.remove(TAB_VOICE); siteOpen = false
-        home.loadUrl("$SITE/login"); loaded.add("site"); voice.clearHistory()
-        show(TAB_HOME)
+        loaded.remove(TAB_PORTAL); loaded.remove(TAB_VOICE)
+        voice.loadUrl("$SITE/login"); loaded.add(TAB_VOICE); voice.clearHistory()
+        show(TAB_VOICE)
     }
 
     fun openExternal(url: String) {
@@ -549,10 +526,11 @@ class MainActivity : ComponentActivity() {
                 val host = u.host ?: ""
                 if (u.scheme == "https" && host == "traceytech.app") {
                     if (u.path?.startsWith("/connect/google") == true) { googleInChrome(); return true }
-                    if (v === home && u.path == "/voice") { show(TAB_VOICE); return true }
-                    if (v === voice && (u.path == "/" || u.path.isNullOrEmpty())) { show(TAB_HOME); return true }
+                    // traceytech.app's home page now redirects to the portal: after signing in, stay on Voice
+                    if (u.path == "/" || u.path.isNullOrEmpty()) { bridge.changed(); v.loadUrl("$SITE/voice"); return true }
                     return false
                 }
+                if (u.scheme == "https" && host == PORTAL_HOST) { bridge.changed(); v.loadUrl("$SITE/voice"); return true }
                 if (host == "accounts.google.com") { googleInChrome(); return true }
                 // everything else (maps, links in email) opens in the browser or its own app
                 try {
@@ -569,13 +547,47 @@ class MainActivity : ComponentActivity() {
                         "var a=document.querySelector('header a[href=\"/\"]');if(a)a.parentNode.style.display='none';})()", null)
                 if (url.startsWith("$SITE/") && !url.startsWith("$SITE/login")) {
                     CookieManager.getInstance().flush()
-                    if (Net.signedIn()) {
-                        bridge.changed()
-                        if (v === home && !siteOpen && tab == TAB_HOME && homeSite.visibility == View.VISIBLE) {
-                            homeMode(); if (loaded.add(TAB_HOME)) cond.loadUrl(cond.tag as String) else cond.evaluateJavascript("window.onNativeShow&&onNativeShow()", null)
-                        }
-                    }
+                    if (Net.signedIn()) bridge.changed()
                 }
+            }
+            override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { recreate(); return true }
+        }
+        setDownloadListener { url, _, _, _, _ -> openExternal(url) }
+    }
+
+    /** The website and the portal. Links between them switch tabs; anything else opens in its own app. */
+    private fun web(start: String): WebView = WebView(this).apply {
+        tag = start
+        base(this)
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(this, false)
+        webViewClient = object : WebViewClient() {
+            override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean {
+                val u = r.url
+                val host = u.host ?: ""
+                if (u.scheme == "https") when (host) {
+                    "www.traceytech.co.uk", "traceytech.co.uk" -> {
+                        if (v === portal) { show(TAB_HOME); return true }
+                        return false
+                    }
+                    PORTAL_HOST -> {
+                        if (u.path?.startsWith("/connect/google") == true) { googleInChrome(); return true }
+                        if (v === home) { openPortal(u.toString()); return true }
+                        return false
+                    }
+                    "traceytech.app" -> if (u.path == "/voice") { show(TAB_VOICE); return true }
+                    "accounts.google.com" -> { googleInChrome(); return true }
+                }
+                try {
+                    val i = if (u.scheme == "intent") Intent.parseUri(u.toString(), Intent.URI_INTENT_SCHEME) else Intent(Intent.ACTION_VIEW, u)
+                    startActivity(i)
+                } catch (e: Exception) {}
+                return true
+            }
+            override fun onPageFinished(v: WebView, url: String) {
+                swipes[v]?.isRefreshing = false
+                v.evaluateJavascript(TOP_JS, null)
+                CookieManager.getInstance().flush()
             }
             override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean { recreate(); return true }
         }
@@ -604,13 +616,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    fun localViews() = listOf(cond, lists, settings)
+    fun localViews() = listOf(lists, settings)
 
     private fun googleInChrome() {
         AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
             .setTitle("Connect Google in Chrome")
-            .setMessage("Google does not allow its sign-in inside apps. Open traceytech.app in Chrome, sign in there, and connect Google once. Conductor IO then uses the same connection.")
-            .setPositiveButton("Open Chrome") { _, _ -> openExternal("$SITE/") }
+            .setMessage("Google does not allow its sign-in inside apps. Open the portal in Chrome, sign in there, and connect Google once. The app then uses the same connection.")
+            .setPositiveButton("Open Chrome") { _, _ -> openExternal("$PORTAL/") }
             .setNegativeButton("Not now", null)
             .show()
     }

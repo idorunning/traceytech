@@ -68,10 +68,6 @@ class Bridge(private val a: MainActivity) {
     @JavascriptInterface fun speak(text: String) = main.post { a.speak(text.take(1500)) }.let {}
     @JavascriptInterface fun stopSpeaking() = main.post { a.speak(null) }.let {}
 
-    /** Hold-to-talk on the Conductor chat bar. Answers come back as onMicState(state, detail) and onMicText(text). */
-    @JavascriptInterface fun micStart() = main.post { a.conductorMic(true) }.let {}
-    @JavascriptInterface fun micStop() = main.post { a.conductorMic(false) }.let {}
-
     @JavascriptInterface
     fun state(): String {
         val p = Prefs.of(a)
@@ -177,8 +173,8 @@ class Bridge(private val a: MainActivity) {
 
     @JavascriptInterface fun open(tab: String) = main.post {
         when {
-            tab == "site" -> a.openSite()
-            tab.startsWith("site:/") && Regex("^site:/[a-z0-9/-]{0,60}(#[a-z0-9-]{1,30})?$").matches(tab) -> a.openSite(tab.removePrefix("site:"))  // a page on traceytech.app
+            tab == "site" -> a.show(MainActivity.TAB_HOME)
+            tab.startsWith("site:/") -> a.show(MainActivity.TAB_PORTAL)  // traceytech.app's pages now live in the portal
             else -> a.show(tab)
         }
     }.let {}

@@ -43,7 +43,7 @@ object Notifier {
         if (System.currentTimeMillis() - p.getLong("signin_warned", 0) < 6 * 3600_000) return
         p.edit().putLong("signin_warned", System.currentTimeMillis()).apply()
         post(c, 9001, Notif.CH_ACCOUNT, "Sign in to TraceyTech again",
-            "Your session has ended, so reminders and voice notes are paused. Tap to sign in.", MainActivity.TAB_HOME)
+            "Your session has ended, so reminders and voice notes are paused. Tap to sign in.", MainActivity.TAB_VOICE)
     }
 
     fun voiceResult(c: Context, ok: Boolean, said: String, msg: String) {
@@ -109,7 +109,7 @@ class AlarmReceiver : BroadcastReceiver() {
                 *listOfNotNull(if (todo > 0) Notifier.done(c, id, todo) else null, Notifier.snooze(c, id, title, text, todo)).toTypedArray())
         } else {
             if (!Prefs.of(c).getBoolean(Prefs.N_CAL, true)) return
-            Notifier.post(c, id, Notif.CH_CAL, title, text, MainActivity.TAB_HOME)
+            Notifier.post(c, id, Notif.CH_CAL, title, text, MainActivity.TAB_PORTAL + "#calendar")
         }
     }
 }

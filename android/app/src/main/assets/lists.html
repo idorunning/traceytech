@@ -117,7 +117,7 @@ async function load(){
   if(S.sel!=='all'&&!S.lists.some(l=>l.id===S.sel))S.sel='all';
   render();
 }
-function fail(r){if(r.code===401){$('#main').innerHTML='<p class="empty">Sign in on the Home tab first.<br><br><button class="pill" onclick="Native.open(\'home\')">Go to Home</button></p>';return;}
+function fail(r){if(r.code===401){$('#main').innerHTML='<p class="empty">Sign in on the Voice tab first.<br><br><button class="pill" onclick="Native.open(\'voice\')">Go to Voice</button></p>';return;}
   if(!S.todos.length)$('#main').innerHTML='<p class="empty">'+esc(r.json.error||'Could not load your lists.')+'<br><br><button class="pill" onclick="load()">Try again</button></p>';
   else toast(esc(r.json.error||'Offline. Showing the last copy.'));}
 async function post(body){const r=await api('POST','/api/lists',body);if(!r.ok)toast('<b>Not saved.</b> '+esc(r.json.error||('Error '+r.code)));return r;}
@@ -295,7 +295,7 @@ function exportList(l,fmt){const ts=S.todos.filter(t=>t.list===l.id&&t.state!=='
       ts.map(t=>`| ${t.state==='done'?'x':' '} | ${p(t.text)} | ${p(t.due)} | `+cols.map(c=>p((t.fields||{})[c.key]||'')).join(' | ')+' |').join('\n')+'\n';}
   else md+=ts.map(t=>`- [${t.state==='done'?'x':' '}] ${t.text}`+(t.due?` (due ${t.due})`:'')+cols.filter(c=>(t.fields||{})[c.key]).map(c=>` · ${c.label}: ${t.fields[c.key]}`).join('')).join('\n')+'\n';
   share(file+'.md','text/markdown',md);}
-function share(name,mime,text){if(N&&N.share)N.share(name,mime,text);else toast('Sharing works inside Conductor IO.');}
+function share(name,mime,text){if(N&&N.share)N.share(name,mime,text);else toast('Sharing works inside the TraceyTech app.');}
 
 /* ---------- the lists agent ---------- */
 function sugText(g){const T=id=>{const t=S.todos.find(x=>x.id===id);return t?'“'+esc(t.text)+'”':'a to-do';};const L=id=>esc((S.lists.find(l=>l.id===String(id))||{}).name||'a list');

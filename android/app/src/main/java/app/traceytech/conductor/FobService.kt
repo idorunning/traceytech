@@ -91,9 +91,9 @@ class FobService : Service() {
         /** Call from the screen or at boot only. */
         fun start(c: Context): Boolean {
             Prefs.of(c).edit().putBoolean(Prefs.FOB_ON, true).apply()
-            if (!hasPerms(c)) { set("Needs permission", "Allow Nearby devices for Conductor IO, then try again."); return false }
+            if (!hasPerms(c)) { set("Needs permission", "Allow Nearby devices for TraceyTech, then try again."); return false }
             return try { c.startForegroundService(Intent(c, FobService::class.java)); true }
-            catch (e: Exception) { set("Waiting", "Open Conductor IO once to reconnect the fob."); false }
+            catch (e: Exception) { set("Waiting", "Open TraceyTech once to reconnect the fob."); false }
         }
 
         fun stop(c: Context) {
@@ -161,11 +161,11 @@ class FobService : Service() {
         try {
             startForeground(NOTE_ID, buildNote(), ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         } catch (e: Exception) {
-            set("Waiting", "Open Conductor IO once to reconnect the fob.", false)
+            set("Waiting", "Open TraceyTech once to reconnect the fob.", false)
             stopSelf(); return START_NOT_STICKY
         }
         if (!hasPerms(this)) {
-            set("Needs permission", "Allow Nearby devices for Conductor IO, then try again.", false)
+            set("Needs permission", "Allow Nearby devices for TraceyTech, then try again.", false)
             stopSelf(); return START_NOT_STICKY
         }
         stopped = false
@@ -589,7 +589,7 @@ class FobService : Service() {
         return Notification.Builder(this, Notif.CH_FOB)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle("Fob: $status")
-            .setContentText(detail.ifEmpty { "Conductor IO keeps your voice fob connected." })
+            .setContentText(detail.ifEmpty { "TraceyTech keeps your voice fob connected." })
             .setStyle(Notification.BigTextStyle().bigText(detail))
             .setOngoing(true)
             .setOnlyAlertOnce(true)

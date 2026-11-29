@@ -36,7 +36,7 @@ select.t{width:auto;min-height:44px;padding:0 10px;border-radius:12px}
 </style>
 </head>
 <body>
-<header class="top"><div><p class="eyebrow">Conductor IO</p><h1>Settings</h1></div></header>
+<header class="top"><div><p class="eyebrow">TraceyTech</p><h1>Settings</h1></div></header>
 <main id="main"></main>
 <script src="common.js"></script>
 <script>
@@ -47,8 +47,8 @@ const PERMS=[['notifications','Notifications','Reminders, calendar, voice notes 
   ['battery','Battery: Unrestricted','Keeps the fob connected and updates on time. Open, then Battery, then Unrestricted.'],
   ['location','Location','Nearby places and routes on the Home screen'],
   ['contacts','Contacts','Say "message Sam…" to the pin and WhatsApp opens with it typed. Read on the phone only.'],
-  ['whatsapp','WhatsApp auto-send','Pin messages send with no tap. Opens Accessibility: tap Installed apps (or Downloaded apps), then Conductor IO: WhatsApp auto-send, then turn it on.'],
-  ['walocked','WhatsApp while locked','Lets the pin reply to a chat that messaged you recently, even with the phone locked. Opens Notification access: turn on Conductor IO.']];
+  ['whatsapp','WhatsApp auto-send','Pin messages send with no tap. Opens Accessibility: tap Installed apps (or Downloaded apps), then TraceyTech: WhatsApp auto-send, then turn it on.'],
+  ['walocked','WhatsApp while locked','Lets the pin reply to a chat that messaged you recently, even with the phone locked. Opens Notification access: turn on TraceyTech.']];
 const LENS_INFO=[['schedule','Schedule','Your shift, today and tomorrow. Online meetings get a Join button.'],
   ['replies','Replies','Invites waiting for yes, maybe or no.'],
   ['lists','Lists','The top to-dos that are due or overdue. Empty lists stay hidden.'],
@@ -83,16 +83,12 @@ function waNick(c,group){sheet(`<h2 style="margin:4px 0 4px">${group?'Add a grou
   <div class="btns"><button class="pill" id="waCancel">Cancel</button><button class="pill solid" id="waOk">Save</button></div>`);
   window._waNew={c,group};setTimeout(()=>($(group?'#waTo':'#waSay')||{focus(){}}).focus(),250);}
 function render(){
-  if(!N){$('#main').innerHTML='<p class="muted">Open this inside Conductor IO.</p>';return;}
+  if(!N){$('#main').innerHTML='<p class="muted">Open this inside the TraceyTech app.</p>';return;}
   const s=JSON.parse(N.state()),p=s.prefs,f=s.fob;
   $('#main').innerHTML=`
-  <section class="card"><h2>Lenses</h2>
-    <p class="muted" style="margin:0 16px 8px;font-size:14px">Each lens is a small agent that watches one thing. Conductor reads them all and tells you what matters first. Switch off any you don't need. On Home, press and hold a lens to move it.</p>
-    ${LENS_INFO.map(([k,t,d])=>`<div class="line"><div class="l">${t}<div class="s">${d}</div></div><label class="sw"><input type="checkbox" data-lens="${k}"${(lensPrefs().off||[]).includes(k)?'':' checked'}><span></span></label></div>`).join('')}
-  </section>
   <section class="card"><h2>What Conductor remembers</h2>
     <p class="muted" style="margin:0 16px 8px;font-size:14px">Things you told it to remember, and what it has learned about how you work. Tap Forget to remove one.</p>
-    ${MEM==null?`<p class="muted" style="margin:0 16px 12px">${esc(MEMERR||'Loading…')}</p>`:MEM.length?MEM.map(m=>`<div class="line"><div class="l">${esc(m.text)}<div class="s">${m.kind==='profile'?'Learned':'You told it'}</div></div><button class="pill" data-forget="${m.id}">Forget</button></div>`).join(''):'<p class="muted" style="margin:0 16px 12px">Nothing yet. In the chat bar on Home, say "remember that…".</p>'}
+    ${MEM==null?`<p class="muted" style="margin:0 16px 12px">${esc(MEMERR||'Loading…')}</p>`:MEM.length?MEM.map(m=>`<div class="line"><div class="l">${esc(m.text)}<div class="s">${m.kind==='profile'?'Learned':'You told it'}</div></div><button class="pill" data-forget="${m.id}">Forget</button></div>`).join(''):'<p class="muted" style="margin:0 16px 12px">Nothing yet.</p>'}
     ${MEM&&MEM.length?'<div class="btns"><button class="pill danger" id="forgetAll">Forget everything</button></div>':''}
   </section>
   <section class="card"><h2>Voice fob</h2>
@@ -124,11 +120,12 @@ function render(){
     ${PERMS.map(([k,t,d])=>`<div class="line"><div class="l">${t}<div class="s">${d}</div></div>${s.perm[k]?'<span class="state ok">On</span>':`<button class="pill" data-perm="${k}">Allow</button>`}</div>`).join('')}
   </section>
   <section class="card"><h2>Account</h2>
-    <div class="line"><div class="l">TraceyTech<div class="s">${s.signedIn?'Signed in':'Not signed in. Sign in on the Home tab.'}</div></div>${s.signedIn?'<button class="pill danger" id="signOut">Sign out</button>':'<button class="pill" data-tab="home">Sign in</button>'}</div>
-    <div class="line"><div class="l">Google<div class="s">Connect Google once in Chrome at traceytech.app. The app uses the same connection.</div></div><button class="pill" id="google">Open</button></div>
-    <div class="line"><div class="l">TraceyTech website<div class="s">The full site, inside the app. Press back to return to Conductor.</div></div><button class="pill" data-tab="site">Open site</button></div>
+    <div class="line"><div class="l">Voice, lists and reminders<div class="s">${s.signedIn?'Signed in':'Not signed in. Sign in on the Voice tab so the pin, lists and reminders work.'}</div></div>${s.signedIn?'<button class="pill danger" id="signOut">Sign out</button>':'<button class="pill" data-tab="voice">Sign in</button>'}</div>
+    <div class="line"><div class="l">Portal<div class="s">The portal has its own sign-in, the same password and authenticator code.</div></div><button class="pill" data-tab="portal">Open portal</button></div>
+    <div class="line"><div class="l">Google<div class="s">Google blocks its sign-in inside apps, so connect it once in Chrome on the portal. Email and calendar alerts keep using your existing connection.</div></div><button class="pill" id="google">Open</button></div>
+    <div class="line"><div class="l">TraceyTech website<div class="s">www.traceytech.co.uk, on the Home tab.</div></div><button class="pill" data-tab="home">Open site</button></div>
   </section>
-  <p class="muted" style="text-align:center;font-size:12px">Conductor IO ${esc(s.version)} for TraceyTech</p>`;
+  <p class="muted" style="text-align:center;font-size:12px">TraceyTech ${esc(s.version)}</p>`;
 }
 document.addEventListener('change',e=>{const L=e.target.dataset.lens;
   if(L){const p=lensPrefs();const off=new Set(p.off||[]);if(e.target.checked)off.delete(L);else off.add(L);N.setLensPrefs(JSON.stringify({order:p.order||[],off:[...off],size:p.size||{}}));haptic();return;}
@@ -164,7 +161,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   else if(b.id==='forgetAll'){const s=sheet('<h2>Forget everything?</h2><p class="muted">Conductor starts learning about you again from scratch.</p><div class="actions"><button class="pill" id="no">Cancel</button><button class="pill danger" id="yes">Forget everything</button></div>');
     $('#no',s).onclick=closeSheet;$('#yes',s).onclick=async()=>{closeSheet();const r=await api('POST','/api/conductor',{op:'forget_all'});if(r.ok){MEM=[];toast('Conductor has forgotten everything');}render();};}
   else if(b.id==='syncNow'){N.syncNow();toast('Updating…');setTimeout(render,4000);}
-  else if(b.id==='google')N.openUrl('https://traceytech.app/');
+  else if(b.id==='google')N.openUrl('https://portal.traceytech.co.uk/');
   else if(b.id==='signOut'){const s=sheet('<h2>Sign out of TraceyTech?</h2><p class="muted">Reminders and voice notes stop until you sign in again.</p><div class="actions"><button class="pill" id="no">Cancel</button><button class="pill danger" id="yes">Sign out</button></div>');
     $('#no',s).onclick=closeSheet;$('#yes',s).onclick=()=>{closeSheet();N.signOut();};}
 });

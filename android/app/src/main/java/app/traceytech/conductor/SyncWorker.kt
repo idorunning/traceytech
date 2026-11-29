@@ -98,7 +98,7 @@ class SyncWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
                     val k = e.optString("id"); if (k in seen) continue
                     seen += k
                     if (!firstRun && p.getBoolean(Prefs.N_INVITE, true)) Notifier.post(c, 7000 + (k.hashCode() and 0x3ff), Notif.CH_CAL,
-                        "New invite: " + e.optString("title"), listOf(e.optString("org"), e.optString("start").take(16).replace('T', ' ')).filter { it.isNotBlank() }.joinToString(" · "), MainActivity.TAB_HOME)
+                        "New invite: " + e.optString("title"), listOf(e.optString("org"), e.optString("start").take(16).replace('T', ' ')).filter { it.isNotBlank() }.joinToString(" · "), MainActivity.TAB_PORTAL + "#calendar")
                 }
                 saveSet(c, "seen_inv", seen)
             }
@@ -110,7 +110,7 @@ class SyncWorker(c: Context, p: WorkerParameters) : CoroutineWorker(c, p) {
                     seen += k
                     if (!firstRun && !e.optBoolean("bulk") && p.getBoolean(Prefs.N_MAIL, true)) Notifier.post(c, 8000 + (k.hashCode() and 0x3ff), Notif.CH_MAIL,
                         e.optString("from").substringBefore('<').trim().trim('"').ifEmpty { "New email" },
-                        e.optString("subject") + "\n" + e.optString("snippet"), MainActivity.TAB_HOME)
+                        e.optString("subject") + "\n" + e.optString("snippet"), MainActivity.TAB_PORTAL + "#email")
                 }
                 saveSet(c, "seen_mail", seen)
             }
