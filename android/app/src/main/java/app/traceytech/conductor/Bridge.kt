@@ -102,7 +102,10 @@ class Bridge(private val a: MainActivity) {
                 .put(Prefs.N_CAL_LEAD, p.getInt(Prefs.N_CAL_LEAD, 10))
                 .put(Prefs.N_VOICE, p.getBoolean(Prefs.N_VOICE, true))
                 .put(Prefs.N_MAIL, p.getBoolean(Prefs.N_MAIL, true))
-                .put(Prefs.N_INVITE, p.getBoolean(Prefs.N_INVITE, true)))
+                .put(Prefs.N_INVITE, p.getBoolean(Prefs.N_INVITE, true))
+                .put(Prefs.LOCK, p.getBoolean(Prefs.LOCK, true)))
+            .put("lockAvailable", androidx.biometric.BiometricManager.from(a).canAuthenticate(
+                androidx.biometric.BiometricManager.Authenticators.BIOMETRIC_STRONG or androidx.biometric.BiometricManager.Authenticators.DEVICE_CREDENTIAL) == androidx.biometric.BiometricManager.BIOMETRIC_SUCCESS)
             .put("lastSync", p.getLong(Prefs.LAST_SYNC, 0))
             .put("lastSyncMsg", p.getString(Prefs.LAST_SYNC_MSG, ""))
             .toString()
@@ -114,7 +117,7 @@ class Bridge(private val a: MainActivity) {
         when (key) {
             Prefs.SYNC_MIN -> { e.putInt(key, value.toIntOrNull()?.coerceIn(15, 240) ?: 15).apply(); Sync.schedule(a, true); return }
             Prefs.N_CAL_LEAD -> e.putInt(key, value.toIntOrNull()?.coerceIn(0, 120) ?: 10)
-            Prefs.N_REMIND, Prefs.N_CAL, Prefs.N_VOICE, Prefs.N_MAIL, Prefs.N_INVITE -> e.putBoolean(key, value == "true")
+            Prefs.N_REMIND, Prefs.N_CAL, Prefs.N_VOICE, Prefs.N_MAIL, Prefs.N_INVITE, Prefs.LOCK -> e.putBoolean(key, value == "true")
             Wa.ALIASES -> e.putString(key, try { val arr = org.json.JSONArray(value); val out = org.json.JSONArray()
                 for (k in 0 until minOf(arr.length(), 40)) { val o = arr.optJSONObject(k) ?: continue
                     val say = o.optString("say").trim().take(40); val to = o.optString("to").trim().take(60)

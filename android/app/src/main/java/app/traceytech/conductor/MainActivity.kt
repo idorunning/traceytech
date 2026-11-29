@@ -34,7 +34,10 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.activity.ComponentActivity
+import androidx.biometric.BiometricManager
+import androidx.biometric.BiometricPrompt
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.FragmentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.view.ViewCompat
@@ -45,18 +48,17 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import androidx.webkit.WebViewAssetLoader
 import org.json.JSONObject
 
-class MainActivity : ComponentActivity() {
+class MainActivity : FragmentActivity() {
 
     companion object {
         const val EXTRA_TAB = "tab"
-        const val TAB_HOME = "home"             // www.traceytech.co.uk, the website
-        const val TAB_PORTAL = "portal"         // portal.traceytech.co.uk, the staff portal
+        const val TAB_HOME = "home"             // portal.traceytech.co.uk: the app opens straight into the portal
+        const val TAB_PORTAL = "portal"         // older name for the same tab (notifications use "portal#email")
         const val TAB_LISTS = "lists"
         const val TAB_VOICE = "voice"
         const val TAB_SETTINGS = "settings"
         /** Sign-in, voice notes and the background jobs (fob uploads, reminders, WhatsApp) still run on traceytech.app. */
         private const val SITE = "https://traceytech.app"
-        private const val WEB = "https://www.traceytech.co.uk"
         private const val PORTAL_HOST = "portal.traceytech.co.uk"
         private const val PORTAL = "https://$PORTAL_HOST"
         /** Tells the app when a page is scrolled to the top, so pull-down-to-refresh only starts there. */
@@ -71,8 +73,9 @@ class MainActivity : ComponentActivity() {
 
     private lateinit var content: FrameLayout
     private lateinit var nav: LinearLayout
-    private lateinit var home: WebView          // the TraceyTech website
-    private lateinit var portal: WebView        // the staff portal
+    private lateinit var home: WebView          // the portal
+    private lateinit var lock: View             // covers everything until the fingerprint is accepted
+    private var locked = false
     private lateinit var voice: WebView
     private lateinit var lists: WebView
     private lateinit var settings: WebView
@@ -126,6 +129,7 @@ class MainActivity : ComponentActivity() {
             override fun handleOnBackPressed() { goBack(true) }
         })
         show(intent?.getStringExtra(EXTRA_TAB) ?: TAB_HOME)
+        if (lockOn()) setLocked(true)
         firstRun()
     }
 
@@ -147,6 +151,9 @@ class MainActivity : ComponentActivity() {
         bridge.changed()
         if (Net.signedIn()) Sync.now(this)
         // Back after a while: show fresh information on every tab that has been opened
+        // Away for more than two minutes: ask for the fingerprint again
+        if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > 120_000 && lockOn()) setLocked(true)
+        if (locked) unlock()
         if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > 60_000) refreshAll()
         pausedAt = 0
     }
@@ -167,6 +174,51 @@ class MainActivity : ComponentActivity() {
         if (hasFocus) immersive()
     }
 
+    // ---- fingerprint lock ----
+
+    private val authenticators = BiometricManager.Authenticators.BIOMETRIC_STRONG or BiometricManager.Authenticators.DEVICE_CREDENTIAL
+
+    /** On unless switched off in Settings, and only when the phone has a fingerprint, face or screen lock set up. */
+    fun lockOn(): Boolean = Prefs.of(this).getBoolean(Prefs.LOCK, true) &&
+        BiometricManager.from(this).canAuthenticate(authenticators) == BiometricManager.BIOMETRIC_SUCCESS
+
+    private fun setLocked(on: Boolean) {
+        locked = on
+        lock.visibility = if (on) View.VISIBLE else View.GONE
+    }
+
+    private var asking = false
+    private fun unlock() {
+        if (asking || !locked) return
+        if (!lockOn()) { setLocked(false); return }
+        asking = true
+        BiometricPrompt(this, ContextCompat.getMainExecutor(this), object : BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(r: BiometricPrompt.AuthenticationResult) { asking = false; setLocked(false) }
+            override fun onAuthenticationError(code: Int, msg: CharSequence) { asking = false }
+        }).authenticate(BiometricPrompt.PromptInfo.Builder()
+            .setTitle("Unlock TraceyTech")
+            .setSubtitle("Use your fingerprint")
+            .setAllowedAuthenticators(authenticators)
+            .build())
+    }
+
+    private fun lockScreen(): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        setBackgroundColor(0xFF09090A.toInt())
+        isClickable = true; isFocusable = true      // swallows touches meant for the pages underneath
+        visibility = View.GONE
+        addView(ImageView(this@MainActivity).apply { setImageResource(R.drawable.ic_launcher_fg) }, LinearLayout.LayoutParams(dp(120), dp(120)))
+        addView(TextView(this@MainActivity).apply {
+            text = "TraceyTech"; textSize = 22f; setTextColor(0xFFEFEDE8.toInt()); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
+        })
+        addView(Button(this@MainActivity).apply {
+            text = "Unlock"; isAllCaps = false; textSize = 15f; setTextColor(0xFF09090A.toInt())
+            background = GradientDrawable().apply { cornerRadius = dp(12).toFloat(); setColor(0xFFEFEDE8.toInt()) }
+            setOnClickListener { unlock() }
+        }, LinearLayout.LayoutParams(dp(180), dp(48)).apply { topMargin = dp(28) })
+    }
+
     /** Full screen: status and navigation bars hidden, a swipe from the edge shows them for a moment. */
     private fun immersive() {
         WindowInsetsControllerCompat(window, window.decorView).apply {
@@ -184,8 +236,7 @@ class MainActivity : ComponentActivity() {
         content = FrameLayout(this)
         root.addView(content, LinearLayout.LayoutParams(-1, 0, 1f))
 
-        home = web(WEB + "/")
-        portal = web(PORTAL + "/")
+        home = web(PORTAL + "/")
         voice = site(SITE + "/voice")
         lists = local("lists.html")
         settings = local("settings.html")
@@ -194,10 +245,10 @@ class MainActivity : ComponentActivity() {
         voiceBox.addView(fobStrip(), LinearLayout.LayoutParams(-1, -2))
         voiceBox.addView(micPanel(), LinearLayout.LayoutParams(-1, -2))
         voiceBox.addView(pull(voice), LinearLayout.LayoutParams(-1, 0, 1f))
-        val homeBox = pull(home); val portalBox = pull(portal)
+        val homeBox = pull(home)
         val listsBox = pull(lists); val settingsBox = pull(settings)
 
-        listOf(homeBox, portalBox, listsBox, voiceBox, settingsBox).forEach { content.addView(it, FrameLayout.LayoutParams(-1, -1)); it.visibility = View.GONE }
+        listOf(homeBox, listsBox, voiceBox, settingsBox).forEach { content.addView(it, FrameLayout.LayoutParams(-1, -1)); it.visibility = View.GONE }
 
         nav = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -209,7 +260,6 @@ class MainActivity : ComponentActivity() {
         root.addView(nav, LinearLayout.LayoutParams(-1, -2))
         addBack()
         addTab(TAB_HOME, "Home", R.drawable.ic_tab_home, homeBox)
-        addTab(TAB_PORTAL, "Portal", R.drawable.ic_tab_portal, portalBox)
         addTab(TAB_LISTS, "Lists", R.drawable.ic_tab_lists, listsBox)
         addTab(TAB_VOICE, "Voice", R.drawable.ic_tab_voice, voiceBox)
         addTab(TAB_SETTINGS, "Settings", R.drawable.ic_tab_settings, settingsBox)
@@ -226,7 +276,11 @@ class MainActivity : ComponentActivity() {
             nav.setPadding(0, dp(6), 0, dp(6) + maxOf(bars.bottom, gest.bottom / 2))
             WindowInsetsCompat.CONSUMED
         }
-        setContentView(root)
+        lock = lockScreen()
+        setContentView(FrameLayout(this).apply {
+            addView(root, FrameLayout.LayoutParams(-1, -1))
+            addView(lock, FrameLayout.LayoutParams(-1, -1))
+        })
     }
 
     /** Back: a page closes its own sheet first, then web history, then Home. The arrow never leaves the app. */
@@ -239,7 +293,7 @@ class MainActivity : ComponentActivity() {
                 system -> moveTaskToBack(true)
             }
         }
-        if (w == null || w === home || w === portal || w === voice) { native(); return }
+        if (w == null || w === home || w === voice) { native(); return }
         w.evaluateJavascript("(function(){try{return window.onNativeBack&&onNativeBack()?1:0}catch(e){return 0}})()") { r -> if (r != "1") native() }
     }
 
@@ -290,7 +344,7 @@ class MainActivity : ComponentActivity() {
 
     private fun refresh(w: WebView) {
         if (Net.signedIn()) Sync.now(this)
-        if (w === home || w === portal || w === voice) w.reload()
+        if (w === home || w === voice) w.reload()
         else {
             w.evaluateJavascript("window.onNativeShow&&onNativeShow()", null)
             w.postDelayed({ swipes[w]?.isRefreshing = false }, 900)
@@ -298,16 +352,9 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun refreshAll() {
-        if (TAB_PORTAL in loaded) portal.reload()
+        if (TAB_HOME in loaded) home.reload()
         if (TAB_VOICE in loaded) voice.reload()
         localViews().forEach { it.evaluateJavascript("window.onNativeShow&&onNativeShow()", null) }
-    }
-
-    /** Opens a portal page (from a link on the website, or a notification) in the Portal tab. */
-    fun openPortal(url: String) {
-        loaded.add(TAB_PORTAL)
-        portal.loadUrl(url)
-        show(TAB_PORTAL)
     }
 
     private var tts: android.speech.tts.TextToSpeech? = null
@@ -325,15 +372,14 @@ class MainActivity : ComponentActivity() {
 
     private fun reselect() {
         when (tab) {
-            TAB_HOME -> home.evaluateJavascript("scrollTo({top:0,behavior:'smooth'})", null)
-            TAB_PORTAL, TAB_VOICE -> current()?.reload()
+            TAB_HOME, TAB_VOICE -> current()?.reload()
             else -> current()?.evaluateJavascript("window.onNativeReselect&&onNativeReselect()", null)
         }
     }
 
     fun show(target: String) {
         // "lists#agent" opens the lists agent's suggestions; "portal#email" opens that portal section
-        val key = target.substringBefore('#')
+        val key = target.substringBefore('#').let { if (it == TAB_PORTAL) TAB_HOME else it }
         val frag = target.substringAfter('#', "").takeIf { Regex("^[a-z]{1,20}$").matches(it) } ?: ""
         val agent = key == TAB_LISTS && frag == "agent"
         val k = if (tabs.containsKey(key)) key else TAB_HOME
@@ -349,7 +395,7 @@ class MainActivity : ComponentActivity() {
         }
         val w = current() ?: return
         val first = loaded.add(k)
-        if (w === portal && frag.isNotEmpty()) {
+        if (w === home && frag.isNotEmpty()) {
             if (first) w.loadUrl("$PORTAL/#$frag") else w.evaluateJavascript("location.hash=" + JSONObject.quote(frag), null)
         }
         else if (first) w.loadUrl((w.tag as String) + if (agent) "#agent" else "")
@@ -357,7 +403,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun current(): WebView? = when (tab) {
-        TAB_HOME -> home; TAB_PORTAL -> portal; TAB_LISTS -> lists; TAB_VOICE -> voice; TAB_SETTINGS -> settings; else -> null
+        TAB_HOME -> home; TAB_LISTS -> lists; TAB_VOICE -> voice; TAB_SETTINGS -> settings; else -> null
     }
 
     private fun fobStrip(): View {
@@ -474,7 +520,7 @@ class MainActivity : ComponentActivity() {
 
     fun signedOut() {
         CookieManager.getInstance().removeAllCookies { CookieManager.getInstance().flush() }
-        loaded.remove(TAB_PORTAL); loaded.remove(TAB_VOICE)
+        loaded.remove(TAB_HOME); loaded.remove(TAB_VOICE)
         voice.loadUrl("$SITE/login"); loaded.add(TAB_VOICE); voice.clearHistory()
         show(TAB_VOICE)
     }
@@ -555,7 +601,7 @@ class MainActivity : ComponentActivity() {
         setDownloadListener { url, _, _, _, _ -> openExternal(url) }
     }
 
-    /** The website and the portal. Links between them switch tabs; anything else opens in its own app. */
+    /** The portal. Links to other sites open in their own app or the browser. */
     private fun web(start: String): WebView = WebView(this).apply {
         tag = start
         base(this)
@@ -566,13 +612,8 @@ class MainActivity : ComponentActivity() {
                 val u = r.url
                 val host = u.host ?: ""
                 if (u.scheme == "https") when (host) {
-                    "www.traceytech.co.uk", "traceytech.co.uk" -> {
-                        if (v === portal) { show(TAB_HOME); return true }
-                        return false
-                    }
                     PORTAL_HOST -> {
                         if (u.path?.startsWith("/connect/google") == true) { googleInChrome(); return true }
-                        if (v === home) { openPortal(u.toString()); return true }
                         return false
                     }
                     "traceytech.app" -> if (u.path == "/voice") { show(TAB_VOICE); return true }

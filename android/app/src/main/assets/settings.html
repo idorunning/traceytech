@@ -119,11 +119,13 @@ function render(){
   <section class="card"><h2>Permissions</h2>
     ${PERMS.map(([k,t,d])=>`<div class="line"><div class="l">${t}<div class="s">${d}</div></div>${s.perm[k]?'<span class="state ok">On</span>':`<button class="pill" data-perm="${k}">Allow</button>`}</div>`).join('')}
   </section>
+  <section class="card"><h2>Fingerprint lock</h2>
+    <div class="line"><div class="l">Unlock with fingerprint<div class="s">${s.lockAvailable?'Asked when the app opens, and after two minutes away.':'Set up a fingerprint or screen lock on the phone first.'}</div></div>${sw('lock',p.lock)}</div>
+  </section>
   <section class="card"><h2>Account</h2>
     <div class="line"><div class="l">Voice, lists and reminders<div class="s">${s.signedIn?'Signed in':'Not signed in. Sign in on the Voice tab so the pin, lists and reminders work.'}</div></div>${s.signedIn?'<button class="pill danger" id="signOut">Sign out</button>':'<button class="pill" data-tab="voice">Sign in</button>'}</div>
-    <div class="line"><div class="l">Portal<div class="s">The portal has its own sign-in, the same password and authenticator code.</div></div><button class="pill" data-tab="portal">Open portal</button></div>
-    <div class="line"><div class="l">Google<div class="s">Google blocks its sign-in inside apps, so connect it once in Chrome on the portal. Email and calendar alerts keep using your existing connection.</div></div><button class="pill" id="google">Open</button></div>
-    <div class="line"><div class="l">TraceyTech website<div class="s">www.traceytech.co.uk, on the Home tab.</div></div><button class="pill" data-tab="home">Open site</button></div>
+    <div class="line"><div class="l">Portal<div class="s">Sign in once with your password and code. After that the fingerprint opens the app.</div></div><button class="pill" data-tab="home">Open portal</button></div>
+    <div class="line"><div class="l">Google<div class="s">Google blocks its sign-in inside apps, so connect it once in Chrome. Email and calendar alerts keep using your existing connection.</div></div><button class="pill" id="google">Open</button></div>
   </section>
   <p class="muted" style="text-align:center;font-size:12px">TraceyTech ${esc(s.version)}</p>`;
 }

@@ -23,8 +23,8 @@ android {
         applicationId = "app.traceytech.conductor"
         minSdk = 33
         targetSdk = 36
-        versionCode = 113
-        versionName = "2.0.0"
+        versionCode = 114
+        versionName = "2.1.0"
     }
 
     signingConfigs {
@@ -58,6 +58,8 @@ android {
 dependencies {
     implementation("androidx.core:core-ktx:1.16.0")
     implementation("androidx.activity:activity-ktx:1.10.1")
+    implementation("androidx.biometric:biometric:1.1.0")
+    implementation("androidx.fragment:fragment-ktx:1.8.8")
     implementation("androidx.webkit:webkit:1.14.0")
     implementation("androidx.work:work-runtime-ktx:2.10.1")
     implementation("androidx.swiperefreshlayout:swiperefreshlayout:1.1.0")
