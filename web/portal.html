@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>TraceyTech portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style nonce="NONCE_PLACEHOLDER">
+:root{
+  color-scheme:dark;
+  --void:#070708;--ink:#0e0e10;--steel:#2a2b2e;
+  --ash:#8d9096;--silver:#c0c4c8;--mist:#dcdedf;--white:#f5f5f4;
+  --bad:#ff7a70;--warn:#e9c46a;--good:#cfd3d7;
+  --line:rgba(245,245,244,.09);--line2:rgba(245,245,244,.16);
+  --edge:#c9ccd1;--edge-k:.8;
+  --f:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --m:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --gut:max(18px,env(safe-area-inset-left,0px));
+  --ease:cubic-bezier(.2,.8,.2,1);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--void);color:var(--white);font-family:var(--f);font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+[hidden]{display:none!important}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer;padding:0;text-align:inherit}
+a{color:inherit}
+:focus-visible{outline:1.5px solid var(--white);outline-offset:3px}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 80% at 50% 20%,transparent 40%,rgba(7,7,8,.6) 100%)}
+
+/* bar */
+.bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px var(--gut);background:linear-gradient(to bottom,rgba(7,7,8,.92),rgba(7,7,8,.6));backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.mark{display:flex;align-items:center;gap:10px;font-weight:500}
+.mark svg{width:22px;height:22px}
+.mark small{font-family:var(--m);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ash);font-weight:400}
+.bar-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.clock{font-family:var(--m);font-size:12px;color:var(--mist);letter-spacing:.04em;font-variant-numeric:tabular-nums;margin-right:6px}
+.pill{font-family:var(--m);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mist);padding:9px 14px;border-radius:999px;background:rgba(245,245,244,.06);box-shadow:inset 0 0 0 1px var(--line);transition:background .3s,color .3s;text-decoration:none;display:inline-block}
+.pill:hover{background:rgba(245,245,244,.12);color:var(--white)}
+.pill.sm{padding:6px 11px;font-size:10.5px}
+
+/* board */
+.shell{position:relative;z-index:2;max-width:1440px;margin:0 auto;padding:6px var(--gut) 60px;transition:filter .6s var(--ease),transform .6s var(--ease),opacity .6s}
+body.paned .shell{filter:blur(8px) brightness(.5);transform:scale(.985);pointer-events:none}
+.greet{display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap;margin:18px 2px 20px}
+.greet h1{font-weight:300;font-size:clamp(26px,3vw,38px);letter-spacing:-.025em;margin:0}
+.greet p{margin:0;color:var(--ash);font-family:var(--m);font-size:12px;letter-spacing:.06em}
+.row{margin-top:26px}
+.row>h2{font-family:var(--m);font-weight:400;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--ash);margin:0 2px 10px;display:flex;align-items:center;gap:10px}
+.row>h2::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line2),transparent)}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.board.wide{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+@media (min-width:760px){#b-over{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.tile{position:relative;isolation:isolate;border-radius:24px;padding:16px 16px 15px;min-height:150px;display:flex;flex-direction:column;gap:8px;text-align:left;color:var(--white);width:100%;
+  background:linear-gradient(155deg,rgba(255,255,255,.075),rgba(255,255,255,.012) 46%,rgba(255,255,255,.035)),rgba(12,12,14,.74);
+  box-shadow:0 0 26px -12px color-mix(in srgb,var(--edge) calc(var(--edge-k) * 60%),transparent),inset 0 0 0 1px color-mix(in srgb,var(--edge) calc(var(--edge-k) * 20%),transparent),inset 0 0 34px -16px color-mix(in srgb,var(--edge) calc(var(--edge-k) * 80%),transparent),inset 0 1px 0 rgba(255,255,255,.08),0 28px 60px -28px rgba(0,0,0,.85);
+  transition:transform .45s var(--ease),box-shadow .45s;animation:tileIn .8s var(--ease) both}
+.tile:hover{transform:translateY(-2px)}
+.tile:active{transform:scale(.98)}
+.tile::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:-1;background:radial-gradient(70% 60% at var(--mx,20%) var(--my,-20%),color-mix(in srgb,var(--edge) 16%,transparent),transparent 70%)}
+.tile.alert{--edge:#ff8a80;--edge-k:.9}
+.tile.quiet{--edge-k:.35}
+@keyframes tileIn{from{opacity:0;transform:perspective(900px) translateZ(-60px) translateY(18px);filter:blur(6px)}}
+.rim{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:3}
+.rim .ring{position:absolute;inset:0;border-radius:inherit;padding:1.2px;overflow:hidden;opacity:var(--edge-k);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+.rim .spin{position:absolute;left:50%;top:50%;width:160%;aspect-ratio:1;margin:-80% 0 0 -80%;will-change:transform;
+  background:conic-gradient(from 0deg,transparent 0deg,var(--edge) 22deg,#fff 42deg,var(--edge) 62deg,transparent 115deg,transparent 178deg,var(--edge) 204deg,#fff 222deg,var(--edge) 240deg,transparent 290deg);
+  animation:rimSpin 18s linear infinite;animation-delay:var(--d,0s)}
+@keyframes rimSpin{to{transform:rotate(360deg)}}
+body.paned .rim .spin{animation-play-state:paused}
+@media (prefers-reduced-motion:reduce){.rim .spin,.tile{animation:none}}
+.tk{font-family:var(--m);font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;color:var(--ash);display:flex;justify-content:space-between;align-items:center;gap:8px}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 8px var(--good);flex:none}
+.dot.off{background:transparent;box-shadow:inset 0 0 0 1px var(--ash)}
+.dot.bad{background:var(--bad);box-shadow:0 0 8px var(--bad)}
+.dot.warn{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+.tp{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:5px;min-height:0}
+.big{font-size:42px;font-weight:300;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
+.big small{font-size:15px;letter-spacing:0;color:var(--ash);margin-left:4px}
+.big.bad{color:var(--bad)}
+.r1{font-size:14.5px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.lbl{font-size:12.5px;color:var(--ash);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.strip{display:flex;gap:4px;margin-top:2px}
+.strip i{flex:1;height:26px;border-radius:7px;background:rgba(245,245,244,.05);display:grid;place-items:center;font-style:normal;font-family:var(--m);font-size:10px;color:var(--ash)}
+.strip i.E{background:rgba(245,245,244,.2);color:var(--white)}.strip i.L{background:rgba(201,204,209,.34);color:var(--white)}.strip i.V{background:rgba(245,245,244,.08);color:var(--mist)}
+.strip i.now{box-shadow:inset 0 0 0 1.2px var(--white)}
+
+/* pane */
+.pane{position:fixed;z-index:40;inset:max(14px,env(safe-area-inset-top)) var(--gut) 14px auto;width:min(760px,calc(100vw - 2 * var(--gut)));border-radius:28px;overflow:auto;padding:26px 26px 30px;
+  background:linear-gradient(155deg,rgba(255,255,255,.07),rgba(255,255,255,.015) 40%,rgba(255,255,255,.03)),rgba(12,12,14,.94);
+  box-shadow:inset 0 0 0 1px rgba(201,204,209,.22),inset 0 1px 0 rgba(255,255,255,.1),0 0 50px -20px rgba(201,204,209,.5),0 40px 90px -30px #000;animation:paneIn .5s var(--ease)}
+@keyframes paneIn{from{opacity:0;transform:translateX(30px) scale(.98)}}
+.pane header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
+.pane h2{font-weight:400;font-size:28px;letter-spacing:-.02em;margin:0;line-height:1.15}
+.pane .meta{font-family:var(--m);font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--ash);margin-top:6px}
+.pane h3{font-family:var(--m);font-weight:400;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ash);margin:26px 0 8px}
+.pane p{color:var(--mist);margin:6px 0}
+.list{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.it{display:flex;gap:12px;align-items:flex-start;padding:11px 2px;border-bottom:1px solid var(--line)}
+.it .main{flex:1;min-width:0}
+.it .t{display:block;overflow-wrap:anywhere}
+.it .s{display:block;color:var(--ash);font-size:13px;overflow-wrap:anywhere}
+.it .side{font-family:var(--m);font-size:12px;color:var(--ash);white-space:nowrap;text-align:right}
+.it.done .t{text-decoration:line-through;color:var(--ash)}
+.chk{width:20px;height:20px;border-radius:7px;box-shadow:inset 0 0 0 1.3px var(--silver);flex:none;margin-top:1px;display:grid;place-items:center}
+.chk.on{background:var(--silver)}
+.chk.on::after{content:"";width:9px;height:5px;border:2px solid var(--void);border-top:0;border-right:0;transform:rotate(-45deg) translate(1px,-1px)}
+.x{color:var(--ash);font-size:18px;line-height:1;padding:0 4px}
+.x:hover{color:var(--white)}
+.tag{font-family:var(--m);font-size:10.5px;letter-spacing:.06em;padding:3px 8px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line2);color:var(--mist);white-space:nowrap}
+.tag.bad{color:var(--bad);box-shadow:inset 0 0 0 1px rgba(255,122,112,.5)}
+.tag.warn{color:var(--warn);box-shadow:inset 0 0 0 1px rgba(233,196,106,.5)}
+.add{display:flex;gap:8px;margin:10px 0 4px;flex-wrap:wrap}
+.add select{flex:0 0 auto;min-width:0}
+.add input{flex:1}
+.add input,.add select{min-width:120px;background:rgba(7,7,8,.8);border:0;border-radius:12px;padding:11px 13px;box-shadow:inset 0 0 0 1px var(--line2);font-size:15px}
+.add input:focus,.add select:focus{outline:none;box-shadow:inset 0 0 0 1.4px var(--silver)}
+.add button{padding:11px 16px;border-radius:12px;background:linear-gradient(180deg,#f5f5f4,#c9ccd0);color:var(--void);font-weight:500}
+.steps{margin:6px 0;padding-left:20px;color:var(--mist)}
+.steps li{margin:6px 0}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:8px 0}
+.kv div{border-radius:16px;padding:12px 14px;background:rgba(245,245,244,.04);box-shadow:inset 0 0 0 1px var(--line)}
+.kv small{display:block;font-family:var(--m);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ash)}
+.kv b{font-weight:400;font-size:20px}
+.empty{color:var(--ash);font-style:normal;padding:10px 2px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal div{border-radius:10px;padding:6px 6px 8px;background:rgba(245,245,244,.04);min-height:62px;font-size:12px}
+.cal div b{display:block;font-family:var(--m);font-weight:400;font-size:11px;color:var(--ash)}
+.cal div.E{background:rgba(245,245,244,.12)}.cal div.L{background:rgba(201,204,209,.2)}.cal div.V{background:rgba(245,245,244,.06)}
+.cal div.today{box-shadow:inset 0 0 0 1.2px var(--white)}
+.toast{position:fixed;z-index:60;left:50%;bottom:24px;translate:-50% 0;padding:12px 18px;border-radius:14px;background:rgba(20,20,22,.95);box-shadow:inset 0 0 0 1px var(--line2),0 20px 40px -20px #000;font-size:14px;max-width:calc(100vw - 32px);animation:paneIn .3s var(--ease)}
+.toast.bad{color:var(--bad)}
+.sk{opacity:.5}
+@media (max-width:640px){.pane{inset:10px;width:auto;padding:20px 18px}.cal div{min-height:48px;font-size:11px}}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas><div class="vig" aria-hidden="true"></div>
+<header class="bar">
+  <div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v3.2h-7.4V20h-3.2V7.2H3z" fill="#e3e4e5"/><path d="M14.8 11.2H21v3h-2.9V20h-3.3z" fill="#9ea2a7"/></svg>TraceyTech <small>Portal</small></div>
+  <div class="bar-r"><span class="clock" id="clock"></span><button class="pill" id="refresh" type="button">Refresh</button><a class="pill" href="https://www.traceytech.co.uk/" target="_blank" rel="noopener">Website</a><button class="pill" id="logout" type="button">Sign out</button></div>
+</header>
+<main class="shell" id="shell">
+  <div class="greet"><h1 id="hello">Good day, Nathan</h1><p id="updated">Loading…</p></div>
+  <section class="row"><h2>Overview</h2><div class="board wide" id="b-over"></div></section>
+  <section class="row"><h2>Brands</h2><div class="board" id="b-brand"></div></section>
+  <section class="row"><h2>Work</h2><div class="board" id="b-work"></div></section>
+  <section class="row"><h2>Personal</h2><div class="board" id="b-life"></div></section>
+  <section class="row"><h2>Systems</h2><div class="board" id="b-sys"></div></section>
+</main>
+<div class="pane" id="pane" role="dialog" aria-modal="true" aria-labelledby="pane-h" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" nonce="NONCE_PLACEHOLDER"></script>
+<script nonce="NONCE_PLACEHOLDER">
+(() => {
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TZ='Europe/London',DAY=864e5;
+const fmtD=(d,o)=>new Date(d).toLocaleDateString('en-GB',{timeZone:TZ,...o});
+const fmtT=d=>new Date(d).toLocaleTimeString('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit'});
+const sod=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x;};
+const daysTo=d=>Math.round((sod(d)-sod(Date.now()))/DAY);
+const ago=iso=>{if(!iso)return 'never';const m=Math.round((Date.now()-new Date(iso))/6e4);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' days ago';};
+const plural=(n,w,p)=>n+' '+(n===1?w:(p||w+'s'));
+
+/* ---------- api ---------- */
+async function api(path,data){
+  const r=await fetch(path,data===undefined?{credentials:'same-origin'}:{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});
+  if(r.status===401){location.replace('/login');throw Error('Signed out');}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||('Request failed ('+r.status+')'));return j;
+}
+function toast(msg,bad){const t=document.createElement('div');t.className='toast'+(bad?' bad':'');t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200);}
+
+/* ---------- personal data: the police rota (Section Shifts, Sussex RIT section D, read 26 Nov 2026) ----------
+   Published for Nov 2026 to Jan 2027; later days follow the ten-day cycle and are marked as projected. */
+const at=(d,h,m=0)=>{const x=new Date(d);x.setHours(h,m,0,0);return x;};
+const ROTA_FROM=new Date(2026,10,1),ROTA_SRC='https://www.sectionshifts.co.uk/shifts.asp?force=sussex&team=RIT&section=RITxzxD';
+const ROTA=('R,R,R,R,E0700-1600,E0700-1700,L1500-2400,L1500-2400,L1200-2100,E0900-1800,R,R,R,R,E0700-1600,E0700-1600,L1300-2400,L1500-2400,L1200-2100,E0900-1800,R,R,R,E0700-1500,E0700-1600,E0700-1600,L1500-2400,L1500-2400,L1200-2100,E0900-1800,'
+ +'R,R,R,R,E0700-1700,E0700-1600,L1300-2400,L1500-2400,L1200-2100,E0900-1800,R,R,R,R,E0700-1600,E0700-1600,L1300-2400,L1500-2400,L1200-2100,E0900-1800,R,R,R,R,E0700-1700,E0700-1700,L1500-2400,L1300-2400,L1200-2100,E0900-1800,R,'
+ +'R,R,R,E0700-1600,E0700-1600,L1300-2400,L1500-2400,L1200-2100,E0900-1800,R,R,R,R,E0700-1600,E0700-1700,L1500-2400,L1500-2400,L1200-2100,E0900-1800,R,R,R,R,E0700-1600,E0700-1600,L1300-2400,L1500-2400,L1200-2100,E0900-1800,R,R').split(',');
+const ROTA_END=new Date(+ROTA_FROM+ROTA.length*DAY);
+const CYC=['R','R','R','R','E0700-1600','E0700-1600','L1500-2400','L1500-2400','L1200-2100','E0900-1800'],CYC0=new Date(2027,1,3);
+const SH={E:'Early',L:'Late',R:'Rest day'};
+const LEAVE=[[new Date(2026,11,21),new Date(2027,0,3),'Annual leave'],[new Date(2027,6,17),new Date(2027,6,28),'Summer holiday']];
+function shiftOn(d){const day=sod(d);let code,proj=false;
+  const lv=LEAVE.find(l=>day>=l[0]&&day<=l[1]);if(lv)return {c:'V',name:lv[2],day,leave:true};
+  if(day>=ROTA_FROM&&day<ROTA_END)code=ROTA[Math.round((day-ROTA_FROM)/DAY)];
+  else{proj=true;const i=Math.round((day-CYC0)/DAY);code=CYC[((i%10)+10)%10];}
+  const c=code[0];if(c==='R')return {c,name:SH.R,day,proj};
+  const h=code.slice(1).split('-');return {c,name:SH[c],day,proj,start:at(day,+h[0].slice(0,2),+h[0].slice(2)),end:at(day,+h[1].slice(0,2),+h[1].slice(2))};}
+const shiftTxt=s=>s.c==='R'||s.c==='V'?s.name:`${s.name} ${fmtT(s.start)}–${fmtT(s.end)}`;
+const PLANS=[{title:'Kraków with your wife',start:new Date(2027,2,11),end:new Date(2027,2,15),note:'Thu 11 to Sun 14 March'},
+  {title:"Your wife's birthday",start:new Date(2027,8,2),end:new Date(2027,8,3),note:'Start planning three months ahead'},
+  {title:'Summer holiday',start:new Date(2027,6,17),end:new Date(2027,6,29),note:'17 to 28 July, leave booked'},
+  {title:'Christmas',start:new Date(2026,11,25),end:new Date(2026,11,26),note:'Annual leave 21 Dec to 3 Jan'}];
+
+/* ---------- state ---------- */
+const S={hub:null,feed:null,domains:null,mail:null,company:null,stripe:null,err:{}};
+const brandName=id=>(S.hub?.brands.find(b=>b.id===id)||{}).name||id;
+const events=()=>(S.feed?.accounts||[]).flatMap(a=>(a.events||[]).map(e=>({...e,acct:a.label,start:new Date(e.allDay?e.start+'T00:00':e.start),end:e.end?new Date(e.allDay?e.end+'T00:00':e.end):null})));
+const personalEvents=()=>events().filter(e=>e.acct==='Personal');
+function clashes(){
+  const out=[];
+  for(const e of events()){if(e.allDay||!e.end||e.end<Date.now())continue;const s=shiftOn(e.start);if(!s.start)continue;
+    if(e.start<s.end&&e.end>s.start)out.push({e,s,level:'clash',why:`During your ${s.name.toLowerCase()} shift (${fmtT(s.start)}–${fmtT(s.end)})`});
+    else if(s.start>e.end&&s.start-e.end<2*36e5)out.push({e,s,level:'tight',why:`Ends ${Math.round((s.start-e.end)/6e4)} min before your shift`});}
+  for(const p of PLANS){if(p.end<Date.now()||p.end-p.start<2*DAY)continue;const w=[];for(let t=+p.start;t<+p.end;t+=DAY){const s=shiftOn(t);if(s.start)w.push(s);}
+    if(w.length)out.push({e:{title:p.title,start:p.start},s:w[0],level:'clash',why:`You are due to work ${plural(w.length,'day')} of it${w.some(x=>x.proj)?' (rota not published yet, projected)':''}`});}
+  return out.sort((a,b)=>a.e.start-b.e.start);
+}
+const siteState=x=>!x||!x.checks?'off':(x.lastStatus>=200&&x.lastStatus<400)?'ok':'bad';
+function brandSites(b){const U=S.hub?.uptime||[];return b.domains.map(d=>({d,u:U.find(x=>x.subject===d||x.subject==='www.'+d)})).filter(x=>x.u);}
+function needs(){
+  const H=S.hub;if(!H)return [];const out=[];
+  H.uptime.forEach(u=>{if(siteState(u)==='bad')out.push({lvl:'bad',t:`${u.subject} is not answering`,s:`Last check ${ago(u.last)}, status ${u.lastStatus||'no answer'}`,go:'sites'});});
+  (S.domains?.domains||[]).forEach(d=>{if(d.expires){const n=daysTo(d.expires);if(n<=30)out.push({lvl:n<=7?'bad':'warn',t:`${d.domain} expires in ${plural(n,'day')}`,s:d.registrar||'Renew it at the registrar',go:'domains'});}});
+  H.renewals.forEach(r=>{if(r.due){const n=daysTo(r.due);if(n<=30)out.push({lvl:n<0?'bad':'warn',t:`${r.name} ${n<0?'was due '+plural(-n,'day')+' ago':'due in '+plural(n,'day')}`,s:r.note||brandName(r.grp),go:'deadlines'});}});
+  const ch=S.company;if(ch&&ch.configured&&!ch.error){[['Accounts',ch.accountsDue,ch.accountsOverdue],['Confirmation statement',ch.confirmationDue,ch.confirmationOverdue]].forEach(([n,d,o])=>{if(d&&(o||daysTo(d)<=45))out.push({lvl:o?'bad':'warn',t:`${n} ${o?'overdue':'due in '+plural(daysTo(d),'day')}`,s:'Companies House',go:'deadlines'});});}
+  H.enquiries.filter(e=>e.state==='new').forEach(e=>out.push({lvl:'warn',t:`Website enquiry from ${e.name}`,s:e.topic+' · '+ago(e.created),go:'inbox'}));
+  H.tasks.filter(t=>!t.done&&t.priority==='High').forEach(t=>out.push({lvl:'warn',t:t.title,s:'High priority task · '+brandName(t.grp),go:'tasks'}));
+  (S.feed?.accounts||[]).filter(a=>a.error).forEach(a=>out.push({lvl:'bad',t:`Google stopped reading ${a.email}`,s:'Connect it again in Connections',go:'conns'}));
+  (S.mail?.domains||[]).filter(m=>!m.error&&(!m.spf||!m.dmarc)).forEach(m=>out.push({lvl:'warn',t:`${m.domain} email is missing ${!m.spf?'SPF':'DMARC'}`,s:'Mail from this brand may land in spam',go:'mailhealth'}));
+  clashes().filter(c=>c.level==='clash'&&daysTo(c.e.start)<=30&&daysTo(c.e.start)>=0).forEach(c=>out.push({lvl:'warn',t:`${c.e.title} clashes with work`,s:c.why,go:'clashes'}));
+  const order={bad:0,warn:1};return out.sort((a,b)=>order[a.lvl]-order[b.lvl]);
+}
+
+/* ---------- tiles ---------- */
+function tile(id,{k,dot='ok',big,r1,lbl,html='',cls=''}){
+  return `<button type="button" class="tile ${cls}" data-lens="${esc(id)}" style="--d:-${(Math.random()*18).toFixed(1)}s"><span class="rim" aria-hidden="true"><span class="ring"><span class="spin"></span></span></span>
+  <span class="tk"><span>${esc(k)}</span><i class="dot ${dot==='ok'?'':dot}"></i></span><span class="tp">${big!=null?`<span class="big">${big}</span>`:''}${r1?`<span class="r1">${r1}</span>`:''}${html}${lbl?`<span class="lbl">${lbl}</span>`:''}</span></button>`;
+}
+function stripHtml(n=10){return `<span class="strip">${Array.from({length:n},(_,i)=>{const s=shiftOn(Date.now()+i*DAY);return `<i class="${s.c} ${i?'':'now'}" title="${esc(fmtD(Date.now()+i*DAY,{weekday:'short',day:'numeric'})+': '+shiftTxt(s))}">${s.c==='R'?fmtD(Date.now()+i*DAY,{weekday:'narrow'}):s.c==='V'?'·':s.c}</i>`;}).join('')}</span>`;}
+
+function render(){
+  const H=S.hub;if(!H)return;
+  const N=needs();const today=sod(Date.now());
+  const todayEv=events().filter(e=>sod(e.start)<=today&&(e.end||e.start)>=today).sort((a,b)=>a.start-b.start);
+  const sh=shiftOn(Date.now());
+  const dueToday=H.todos.filter(t=>t.state==='open'&&t.due&&sod(t.due.replace(' ','T'))<=today);
+  $('b-over').innerHTML=
+    tile('needs',{k:'Needs you',dot:N.some(x=>x.lvl==='bad')?'bad':N.length?'warn':'ok',cls:N.some(x=>x.lvl==='bad')?'alert':'',big:N.length,r1:N[0]?esc(N[0].t):'Nothing needs you right now',lbl:N[1]?esc(N.slice(1,3).map(x=>x.t).join(' · ')):'Every check is quiet'})+
+    tile('today',{k:'Today · '+fmtD(Date.now(),{weekday:'long',day:'numeric',month:'long'}),big:todayEv.length,r1:esc(shiftTxt(sh))+(todayEv[0]?' · next: '+esc(todayEv.find(e=>e.start>Date.now())?.title||todayEv[0].title):''),lbl:`${plural(dueToday.length,'to-do')} due · ${plural(H.tasks.filter(t=>!t.done).length,'open task')}`,html:stripHtml(10)});
+  $('b-brand').innerHTML=H.brands.map(b=>{
+    const sites=brandSites(b),bad=sites.filter(x=>siteState(x.u)==='bad').length,open=H.tasks.filter(t=>t.grp===b.id&&!t.done).length,assets=H.assets.filter(a=>a.grp===b.id);
+    const repos=assets.filter(a=>a.kind==='Repository').length,ideas=H.ideas.filter(i=>i.grp===b.id).length;
+    return tile('brand:'+b.id,{k:b.name,dot:bad?'bad':sites.length?'ok':'off',cls:bad?'alert':'',big:open,r1:open?plural(open,'open task'):'No open tasks',lbl:[sites.length?`${sites.length-bad} of ${plural(sites.length,'site')} up`:'',repos?plural(repos,'repo'):'',ideas?plural(ideas,'idea'):'',b.email].filter(Boolean).join(' · ')});
+  }).join('')+tile('play',{k:'Play Store apps',dot:'off',cls:'quiet',r1:'Not connected yet',lbl:'Installs, ratings, reviews and crash rates once Play Console is linked'});
+  const unread=(S.feed?.accounts||[]).reduce((n,a)=>n+(a.unread||0),0),newEnq=H.enquiries.filter(e=>e.state==='new').length;
+  const openTodos=H.todos.filter(t=>t.state==='open'),openTasks=H.tasks.filter(t=>!t.done);
+  const ren=[...H.renewals.filter(r=>r.due).map(r=>({n:r.name,d:r.due})),...(S.domains?.domains||[]).filter(d=>d.expires).map(d=>({n:d.domain,d:d.expires}))].filter(x=>daysTo(x.d)>=-30).sort((a,b)=>new Date(a.d)-new Date(b.d));
+  $('b-work').innerHTML=
+    tile('inbox',{k:'Inbox',dot:S.feed?.accounts?.length?'ok':'off',big:S.feed?unread+newEnq:'…',r1:S.feed?.accounts?.length?(S.feed.accounts.map(a=>`${esc(a.label)} ${a.unread??'?'}`).join(' · ')):'Google not connected here yet',lbl:`${plural(newEnq,'new website enquiry','new website enquiries')} · Proton opens in its own app`})+
+    tile('todos',{k:'To-dos',big:openTodos.length,r1:openTodos[0]?esc(openTodos[0].text):'Nothing on the list',lbl:openTodos[1]?esc(openTodos.slice(1,3).map(t=>t.text).join(' · ')):'Add one in a tap'})+
+    tile('tasks',{k:'Business tasks',big:openTasks.length,r1:openTasks[0]?esc(openTasks[0].title):'All done',lbl:openTasks[0]?esc(brandName(openTasks[0].grp)+' · '+openTasks[0].priority):''})+
+    tile('ideas',{k:'Ideas',big:H.ideas.length,r1:H.ideas[0]?esc(H.ideas[0].text):'Capture ideas here, sorted by brand',lbl:H.ideas[0]?esc(brandName(H.ideas[0].grp)||'Unsorted'):''})+
+    tile('deadlines',{k:'Deadlines and renewals',dot:ren.some(x=>daysTo(x.d)<=14)?'warn':'ok',big:ren.filter(x=>daysTo(x.d)<=60).length,r1:ren[0]?`${esc(ren[0].n)} · ${fmtD(ren[0].d,{day:'numeric',month:'short',year:'numeric'})}`:'Add renewals like the ICO fee and insurance',lbl:'Within 60 days. Domains, Companies House and your own dates'});
+  const cl=clashes(),pe=personalEvents().filter(e=>e.start>=today),nextRest=(()=>{for(let i=1;i<20;i++){const s=shiftOn(Date.now()+i*DAY);if(s.c==='R'||s.c==='V')return Date.now()+i*DAY;}})();
+  const nextPlan=PLANS.filter(p=>p.start>Date.now()).sort((a,b)=>a.start-b.start)[0];
+  $('b-life').innerHTML=
+    tile('shifts',{k:'Shifts and days off',big:esc(sh.c==='R'||sh.c==='V'?'Off':sh.c==='E'?'Early':'Late'),r1:esc(shiftTxt(sh)),lbl:'Next day off '+fmtD(nextRest,{weekday:'long',day:'numeric',month:'short'}),html:stripHtml(10)})+
+    tile('calendar',{k:'Personal calendar',dot:S.feed?.accounts?.some(a=>a.label==='Personal')?'ok':'off',big:pe.filter(e=>daysTo(e.start)<=7).length,r1:pe[0]?`${esc(pe[0].title)} · ${fmtD(pe[0].start,{weekday:'short',day:'numeric'})}`:'Nothing coming up',lbl:'Next 7 days. Opens as a month with your shifts'})+
+    tile('clashes',{k:'Clashes',dot:cl.some(c=>c.level==='clash')?'warn':'ok',big:cl.length,r1:cl[0]?esc(cl[0].e.title):'No plans clash with work',lbl:cl[0]?esc(cl[0].why):'Calendar and plans checked against your rota'})+
+    tile('plans',{k:'Plans',big:nextPlan?daysTo(nextPlan.start)+'<small>days</small>':'–',r1:nextPlan?esc(nextPlan.title):'',lbl:nextPlan?esc(nextPlan.note):''});
+  const U=H.uptime,down=U.filter(u=>siteState(u)==='bad').length;
+  const dExp=(S.domains?.domains||[]).filter(d=>d.expires&&daysTo(d.expires)<=60).length,mBad=(S.mail?.domains||[]).filter(m=>!m.error&&(!m.spf||!m.dmarc)).length;
+  const C=conns(),live=C.filter(c=>c.state==='ok').length;
+  $('b-sys').innerHTML=
+    tile('conns',{k:'Connections',dot:C.some(c=>c.state==='bad')?'bad':'ok',big:live+`<small>of ${C.length}</small>`,r1:'Live connections',lbl:C.filter(c=>c.state!=='ok').slice(0,3).map(c=>c.name).join(', ')+(C.some(c=>c.state!=='ok')?' to set up':'')})+
+    tile('sites',{k:'Sites and uptime',dot:down?'bad':'ok',cls:down?'alert':'',big:U.length-down+`<small>of ${U.length}</small>`,r1:down?plural(down,'site')+' not answering':'All sites answering',lbl:'Checked every 30 minutes to 2 hours'})+
+    tile('domains',{k:'Domains and SSL',dot:dExp?'warn':S.domains?'ok':'off',big:S.domains?S.domains.domains.length:'…',r1:dExp?plural(dExp,'domain')+' expiring within 60 days':'No domain expiring soon',lbl:'Certificates renew automatically on Cloudflare'})+
+    tile('mailhealth',{k:'Email health',dot:mBad?'warn':S.mail?'ok':'off',big:S.mail?(S.mail.domains.length-mBad)+`<small>of ${S.mail.domains.length}</small>`:'…',r1:'Brand domains with SPF and DMARC',lbl:mBad?'Some brand mail may land in spam':'Brand mail is set up to be trusted'})+
+    tile('money',{k:'Money',dot:S.stripe?.configured?'ok':'off',cls:S.stripe?.configured?'':'quiet',big:S.stripe?.configured?money(S.stripe.available):null,r1:S.stripe?.configured?'Stripe available balance':'Stripe, Tide and accounts not linked',lbl:'Read-only. Nothing can be paid from here'})+
+    tile('security',{k:'Security',big:H.logins.length?null:'–',r1:H.logins[0]?'Last sign-in '+ago(H.logins[0].at)+(H.logins[0].country?' from '+esc(H.logins[0].country):''):'No portal sign-ins recorded yet',lbl:'Sign out everywhere, recent sign-ins and account checklist'});
+  document.querySelectorAll('.tile').forEach(el=>{el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();el.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');el.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%');},{passive:true});el.addEventListener('click',()=>open(el.dataset.lens,el));});
+  $('updated').textContent='Updated '+fmtT(H.at);
+}
+const money=a=>(a||[]).map(x=>new Intl.NumberFormat('en-GB',{style:'currency',currency:x.currency.toUpperCase()}).format(x.amount/100)).join(' + ')||'£0';
+
+/* ---------- connections: every plug-in, its state and how to switch it on ---------- */
+function conns(){
+  const H=S.hub;if(!H)return [];const src=n=>(H.connections?.sources||[]).find(x=>x.name===n);const st=x=>!x?'off':x.status==='ok'?'ok':x.status==='missing'?'off':'bad';
+  const g=H.google,acc=S.feed?.accounts||[];
+  return [
+    {name:'Google (Gmail and Calendar)',state:!g.configured?'off':acc.some(a=>a.error)?'bad':g.accounts.length?'ok':'off',detail:g.accounts.length?g.accounts.map(a=>a.label+': '+a.email).join(', '):'Not connected',
+      steps:!g.configured?['In Google Cloud, open the TraceyTech OAuth client and add https://portal.traceytech.co.uk/connect/google/callback as an authorised redirect address','Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to the traceytech-web Worker, with the same values as traceytech.app, so your existing Google connections carry over']:['Press Connect another Google account below to add a mailbox'],action:g.configured?'google':''},
+    {name:'GitHub',state:st(src('GitHub')),detail:src('GitHub')?.data?`${src('GitHub').data.count} repos, ${src('GitHub').data.openIssues} open issues · read ${ago(src('GitHub').observed)}`:'Read by traceytech.app every 2 hours',steps:[]},
+    {name:'Cloudflare',state:st(src('Cloudflare')),detail:src('Cloudflare')?.data?`${src('Cloudflare').data.count} domains · read ${ago(src('Cloudflare').observed)}`:'Read by traceytech.app every 2 hours',steps:[]},
+    {name:'Supabase',state:st(src('Supabase')),detail:src('Supabase')?.data?`${src('Supabase').data.count} projects · read ${ago(src('Supabase').observed)}`:'Read by traceytech.app every 2 hours',steps:[]},
+    {name:'Site uptime',state:H.uptime.length?'ok':'off',detail:plural(H.uptime.length,'site')+' checked',steps:[]},
+    {name:'Domain expiry (RDAP)',state:S.domains?'ok':'off',detail:S.domains?plural(S.domains.domains.filter(d=>d.ok).length,'domain')+' read · '+ago(S.domains.updated):'Loading',steps:[]},
+    {name:'Email health (DNS)',state:S.mail?'ok':'off',detail:S.mail?plural(S.mail.domains.length,'brand domain')+' checked':'Loading',steps:[]},
+    {name:'Companies House',state:S.company?.configured?(S.company.error?'bad':'ok'):'off',detail:S.company?.configured?(S.company.name||S.company.error):'Not set up',steps:['Register for a free API key at developer.company-information.service.gov.uk (choose a REST key)','Add it to the Worker as COMPANIES_HOUSE_KEY, and the company number as COMPANY_NUMBER','The portal then shows status, accounts and confirmation statement due dates, and the name change once filed']},
+    {name:'Stripe',state:S.stripe?.configured?'ok':'off',detail:S.stripe?.configured?'Balance and recent payments':'Not set up',steps:['In Stripe, Developers, API keys, create a restricted key with read access to Balance and Charges only','Add it to the Worker as STRIPE_READ_KEY']},
+    {name:'Tide and accounts',state:'off',detail:'Not set up',steps:['Link Tide to Xero, FreeAgent or QuickBooks inside the Tide app (Tide supports all three)','Tell me which one you pick and I will add a read-only connection here for balance, spending by brand and receipts']},
+    {name:'Google Play Console',state:'off',detail:'Not set up',steps:['In Google Cloud, create a service account in the TraceyTech project and enable the Google Play Android Developer and Play Developer Reporting APIs','In Play Console, Users and permissions, invite the service account with view-only access to app information and statistics','Add its key to the Worker as PLAY_SERVICE_KEY and I will add installs, ratings, reviews and crash rates per app']},
+    {name:'GoatCounter',state:H.goat.length?'ok':'off',detail:H.goat.length?H.goat.join(', '):'No sites added',steps:['Add sites on traceytech.app under Plugged in for now; they appear here too']},
+    {name:'Proton Mail and Calendar',state:'off',detail:'Proton has no cloud API',steps:['Proton Calendar: Settings, Calendars, Share, create a link with full view, and send me the link to add as a read-only calendar feed','Proton Mail cannot be read from the cloud. It opens in its own app from the Inbox']}
+  ];
+}
+
+/* ---------- panes ---------- */
+let lastTile=null;
+function open(id,from){lastTile=from||null;const P=$('pane');P.innerHTML=paneHtml(id);P.hidden=false;document.body.classList.add('paned');P.dataset.id=id;wire(P,id);P.querySelector('.close')?.focus();}
+function close(){const P=$('pane');P.hidden=true;document.body.classList.remove('paned');lastTile?.focus();}
+function reopen(){const P=$('pane');if(!P.hidden){const y=P.scrollTop;P.innerHTML=paneHtml(P.dataset.id);wire(P,P.dataset.id);P.scrollTop=y;}}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('pane').hidden)close();});
+document.addEventListener('pointerdown',e=>{const P=$('pane');if(!P.hidden&&!P.contains(e.target)&&!e.target.closest('.toast'))close();});
+const head=(t,m)=>`<header><div><h2 id="pane-h">${t}</h2>${m?`<div class="meta">${m}</div>`:''}</div><button class="pill close" type="button" data-a="close">Close</button></header>`;
+const brandOpts=(sel='')=>`<option value="">No brand</option>`+S.hub.brands.map(b=>`<option value="${b.id}" ${b.id===sel?'selected':''}>${esc(b.name)}</option>`).join('');
+const item=(t,s,side='',pre='',cls='')=>`<div class="it ${cls}">${pre}<span class="main"><span class="t">${t}</span>${s?`<span class="s">${s}</span>`:''}</span>${side?`<span class="side">${side}</span>`:''}</div>`;
+const lvlTag=l=>`<span class="tag ${l}">${l==='bad'?'Now':'Soon'}</span>`;
+function emailList(list){return list.length?`<div class="list">${list.map(e=>item(esc(e.subject||'(no subject)'),esc(e.from.replace(/<.*>/,'').trim()||e.from),fmtD(e.when,{day:'numeric',month:'short'}))).join('')}</div>`:'<p class="empty">No unread mail in the last 14 days.</p>';}
+function taskRows(list){return list.length?`<div class="list">${list.map(t=>item(esc(t.title),esc([t.priority,t.detail].filter(Boolean).join(' · ')),'',`<button class="chk ${t.done?'on':''}" type="button" data-a="task" data-id="${t.id}" data-done="${t.done?0:1}" aria-label="${t.done?'Mark not done':'Mark done'}"></button>`,t.done?'done':'')).join('')}</div>`:'<p class="empty">No tasks.</p>';}
+function paneHtml(id){
+  const H=S.hub;
+  if(id==='needs'){const N=needs();return head('Needs you',plural(N.length,'item')+' · plain rules, nothing guessed')+(N.length?`<div class="list">${N.map(n=>`<button type="button" class="it" data-go="${n.go}" style="width:100%">${lvlTag(n.lvl)}<span class="main"><span class="t">${esc(n.t)}</span><span class="s">${esc(n.s)}</span></span><span class="side">Open →</span></button>`).join('')}</div>`:'<p>Nothing needs you right now. Sites are up, nothing is due within 30 days and there are no new enquiries.</p>')+
+    `<h3>What gets flagged</h3><p>A site not answering, a domain or renewal due within 30 days, Companies House filings due within 45 days, new website enquiries, high priority tasks, a Google account that stopped reading, brand email missing SPF or DMARC, and plans that clash with your shifts in the next 30 days.</p>`;}
+  if(id==='today'){const today=sod(Date.now()),ev=events().filter(e=>sod(e.start)<=today&&(e.end||e.start)>=today).sort((a,b)=>a.start-b.start),sh=shiftOn(Date.now());
+    const due=H.todos.filter(t=>t.state==='open'&&t.due&&sod(t.due.replace(' ','T'))<=today);
+    return head(fmtD(Date.now(),{weekday:'long',day:'numeric',month:'long'}),'Your day')+`<div class="kv"><div><small>Shift</small><b>${esc(shiftTxt(sh))}</b></div><div><small>Events</small><b>${ev.length}</b></div><div><small>To-dos due</small><b>${due.length}</b></div></div>`+
+    `<h3>Calendar</h3>${ev.length?`<div class="list">${ev.map(e=>item(esc(e.title),esc([e.acct,e.where].filter(Boolean).join(' · ')),e.allDay?'All day':fmtT(e.start)+(e.end?'–'+fmtT(e.end):''))).join('')}</div>`:'<p class="empty">Nothing in your calendars today.</p>'}`+
+    `<h3>Due today</h3>${due.length?`<div class="list">${due.map(t=>item(esc(t.text),esc(t.cat),'',`<button class="chk" type="button" data-a="todo" data-id="${t.id}" data-state="done" aria-label="Mark done"></button>`)).join('')}</div>`:'<p class="empty">No to-dos due.</p>'}`+
+    `<h3>Next 10 days</h3>${stripHtml(10)}`;}
+  if(id.startsWith('brand:')){const b=H.brands.find(x=>x.id===id.slice(6)),A=H.assets.filter(a=>a.grp===b.id),T=H.tasks.filter(t=>t.grp===b.id),I=H.ideas.filter(i=>i.grp===b.id);
+    const kinds=[...new Set(A.map(a=>a.kind))];const mailbox=(S.feed?.accounts||[]).find(a=>b.email&&a.email===b.email);
+    return head(esc(b.name),[b.email,plural(A.length,'asset')].filter(Boolean).join(' · '))+
+    `<h3>Sites</h3>${b.domains.length?`<div class="list">${b.domains.map(d=>{const u=(H.uptime||[]).find(x=>x.subject===d||x.subject==='www.'+d),dm=(S.domains?.domains||[]).find(x=>x.domain===d),st=siteState(u);
+      return item(`<a href="https://${esc(d)}" target="_blank" rel="noopener">${esc(d)}</a>`,u?`${st==='ok'?'Up':'Not answering'} · ${u.ok} of ${u.checks} checks OK today · ${u.lastMs!=null?Math.round(u.lastMs)+' ms':''}`:'Not monitored',dm?.expires?'Renews '+fmtD(dm.expires,{day:'numeric',month:'short',year:'numeric'}):'');}).join('')}</div>`:'<p class="empty">No websites for this brand.</p>'}`+
+    (b.email?`<h3>Mailbox · ${esc(b.email)}</h3>${mailbox?emailList(mailbox.emails||[]):'<p class="empty">This mailbox is not connected. If it is a Google mailbox, connect it in Connections. If it is in Proton, open it in the Proton app.</p>'}`:'')+
+    `<h3>Tasks</h3>${taskRows(T)}<form class="add" data-f="task" data-grp="${b.id}"><input name="title" placeholder="Add a task for ${esc(b.name)}" required maxlength="200"><select name="priority"><option>Medium</option><option>High</option><option>Low</option></select><button type="submit">Add</button></form>`+
+    `<h3>Ideas</h3>${I.length?`<div class="list">${I.map(i=>item(esc(i.text),ago(i.created),`<button class="x" type="button" data-a="idea-rm" data-id="${i.id}" aria-label="Delete idea">×</button>`)).join('')}</div>`:'<p class="empty">No ideas yet.</p>'}<form class="add" data-f="idea" data-grp="${b.id}"><input name="text" placeholder="Capture an idea" required maxlength="1000"><button type="submit">Add</button></form>`+
+    kinds.map(k=>`<h3>${esc(k==='Repository'?'Repositories':k==='Search Console'?'Search Console':k+'s')}</h3><div class="list">${A.filter(a=>a.kind===k).map(a=>item(a.url?`<a href="${esc(a.url)}" target="_blank" rel="noopener">${esc(a.name)}</a>`:esc(a.name),esc(a.status||''))).join('')}</div>`).join('');}
+  if(id==='play')return head('Play Store apps','Not connected')+`<p>Once Play Console is linked, each app gets its installs, rating, newest reviews and crash and ANR rates here.</p><ol class="steps">${conns().find(c=>c.name==='Google Play Console').steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`;
+  if(id==='inbox'){const A=S.feed?.accounts||[];
+    return head('Inbox','Grouped by mailbox · read-only, nothing is stored')+
+    `<h3>Website enquiries</h3>${H.enquiries.length?`<div class="list">${H.enquiries.map(e=>`<div class="it"><span class="tag ${e.state==='new'?'warn':''}">${esc(e.state)}</span><span class="main"><span class="t">${esc(e.name)}${e.org?' · '+esc(e.org):''} · ${esc(e.topic)}</span><span class="s">${esc(e.message)}</span><span class="s"><a href="mailto:${esc(e.email)}?subject=${encodeURIComponent('Re: your TraceyTech enquiry')}">${esc(e.email)}</a> · ${ago(e.created)}</span></span><span class="side"><button class="pill sm" type="button" data-a="enq" data-id="${e.id}" data-state="${e.state==='new'?'replied':'archived'}">${e.state==='new'?'Mark replied':'Archive'}</button></span></div>`).join('')}</div><p class="s" style="color:var(--ash);font-size:13px">Reply from nathan@traceytech.co.uk. Enquiries are deleted after 12 months unless the person becomes a client.</p>`:'<p class="empty">No enquiries from the website yet.</p>'}`+
+    (A.length?A.map(a=>`<h3>${esc(a.label)} · ${esc(a.email)} · ${a.unread??'?'} unread</h3>${a.error?`<p class="empty">${esc(a.error)}</p>`:emailList(a.emails||[])}`).join(''):'<h3>Google mail</h3><p class="empty">No Google mailbox connected here yet. See Connections.</p>')+
+    `<h3>Proton Mail</h3><p>Proton does not let other services read mail, so open it in its own app. <a href="https://mail.proton.me/" target="_blank" rel="noopener">Open Proton Mail ↗</a></p>`;}
+  if(id==='todos'){const L=H.todos;const cats=[...new Set(['general','work','shopping','town',...L.map(t=>t.cat).filter(Boolean)])];
+    return head('To-dos','Shared with traceytech.app and the Conductor app')+`<form class="add" data-f="todo"><input name="text" placeholder="Add a to-do" required maxlength="300"><select name="cat">${cats.map(c=>`<option>${esc(c)}</option>`).join('')}</select><input name="due" type="date" style="flex:0 0 160px"><button type="submit">Add</button></form>`+
+    (L.length?`<div class="list">${L.map(t=>item(esc(t.text),esc([t.cat,t.due?'due '+t.due:''].filter(Boolean).join(' · ')),`<button class="x" type="button" data-a="todo" data-id="${t.id}" data-state="ignored" aria-label="Remove">×</button>`,`<button class="chk ${t.state==='done'?'on':''}" type="button" data-a="todo" data-id="${t.id}" data-state="${t.state==='done'?'open':'done'}" aria-label="Toggle done"></button>`,t.state==='done'?'done':'')).join('')}</div>`:'<p class="empty">Nothing on the list.</p>');}
+  if(id==='tasks')return head('Business tasks','Across every brand')+`<form class="add" data-f="task"><input name="title" placeholder="Add a task" required maxlength="200"><select name="grp">${brandOpts('traceytech')}</select><select name="priority"><option>Medium</option><option>High</option><option>Low</option></select><button type="submit">Add</button></form>`+
+    H.brands.map(b=>{const T=H.tasks.filter(t=>t.grp===b.id);return T.length?`<h3>${esc(b.name)}</h3>${taskRows(T)}`:'';}).join('');
+  if(id==='ideas')return head('Ideas','Your notebook, sorted by brand')+`<form class="add" data-f="idea"><input name="text" placeholder="Capture an idea" required maxlength="1000"><select name="grp">${brandOpts()}</select><button type="submit">Add</button></form>`+
+    (H.ideas.length?`<div class="list">${H.ideas.map(i=>item(esc(i.text),esc((brandName(i.grp)||'Unsorted')+' · '+ago(i.created)),`<button class="x" type="button" data-a="idea-rm" data-id="${i.id}" aria-label="Delete idea">×</button>`)).join('')}</div>`:'<p class="empty">No ideas yet.</p>');
+  if(id==='deadlines'){const ch=S.company;const rows=[...H.renewals.map(r=>({n:r.name,d:r.due,s:[brandName(r.grp),r.cost,r.note].filter(Boolean).join(' · '),rm:r.id})),...(S.domains?.domains||[]).filter(d=>d.expires).map(d=>({n:d.domain,d:d.expires,s:'Domain · '+(d.registrar||'')})),
+      ...(ch&&ch.configured&&!ch.error?[{n:'Accounts to Companies House',d:ch.accountsDue,s:ch.name},{n:'Confirmation statement',d:ch.confirmationDue,s:ch.name}]:[])].filter(x=>x.d).sort((a,b)=>new Date(a.d)-new Date(b.d));
+    return head('Deadlines and renewals','Soonest first')+`<form class="add" data-f="renewal"><input name="name" placeholder="What renews, e.g. ICO data protection fee" required maxlength="120"><input name="due" type="date" required style="flex:0 0 160px"><select name="grp">${brandOpts('traceytech')}</select><input name="cost" placeholder="Cost" style="flex:0 0 110px" maxlength="30"><button type="submit">Add</button></form>`+
+    (rows.length?`<div class="list">${rows.map(x=>{const n=daysTo(x.d);return item(esc(x.n),esc(x.s),`${fmtD(x.d,{day:'numeric',month:'short',year:'numeric'})}<br><span class="tag ${n<0?'bad':n<=30?'warn':''}">${n<0?plural(-n,'day')+' late':'in '+plural(n,'day')}</span>${x.rm?` <button class="x" type="button" data-a="ren-rm" data-id="${x.rm}" aria-label="Delete">×</button>`:''}`);}).join('')}</div>`:'<p class="empty">Nothing yet.</p>')+
+    `<h3>Worth adding</h3><p>ICO data protection fee, business insurance, Google Play developer account, Proton plan, domain renewals held outside Cloudflare, and your VAT or self assessment dates.</p>`+(ch&&ch.configured?'':`<p>Companies House dates appear automatically once it is connected (see Connections).</p>`);}
+  if(id==='shifts'){return head('Shifts and days off',`Sussex RIT section D · <a href="${ROTA_SRC}" target="_blank" rel="noopener">Section Shifts ↗</a>`)+monthCal(Date.now())+monthCal(new Date(new Date().getFullYear(),new Date().getMonth()+1,1))+
+    `<p style="font-size:13px;color:var(--ash)">Published rota runs to ${fmtD(ROTA_END-DAY,{day:'numeric',month:'long',year:'numeric'})}. Later days follow the usual ten-day cycle and are marked projected. Leave: 21 Dec to 3 Jan, 17 to 28 July.</p>`;}
+  if(id==='calendar'){const pe=personalEvents().filter(e=>(e.end||e.start)>=sod(Date.now()));
+    return head('Personal calendar','Your personal Google calendar with shifts underneath')+(S.feed?.accounts?.some(a=>a.label==='Personal')?'':'<p class="empty">Your personal Google account is not connected here yet. See Connections.</p>')+monthCal(Date.now(),pe)+
+    `<h3>Coming up</h3>${pe.length?`<div class="list">${pe.slice(0,30).map(e=>item(esc(e.title),esc([e.where,shiftTxt(shiftOn(e.start))].filter(Boolean).join(' · ')),fmtD(e.start,{weekday:'short',day:'numeric',month:'short'})+(e.allDay?'':' '+fmtT(e.start)))).join('')}</div>`:'<p class="empty">Nothing coming up.</p>'}`;}
+  if(id==='clashes'){const C=clashes();return head('Clashes','Calendars and plans checked against your rota')+(C.length?`<div class="list">${C.map(c=>item(esc(c.e.title),esc(c.why),fmtD(c.e.start,{weekday:'short',day:'numeric',month:'short'})+(c.e.end&&!c.e.allDay?' '+fmtT(c.e.start):''),`<span class="tag ${c.level==='clash'?'warn':''}">${c.level==='clash'?'Clash':'Tight'}</span>`)).join('')}</div>`:'<p>Nothing clashes with your shifts.</p>');}
+  if(id==='plans')return head('Plans','Countdowns')+`<div class="list">${PLANS.filter(p=>p.end>Date.now()).sort((a,b)=>a.start-b.start).map(p=>{const w=[];for(let t=+p.start;t<+p.end;t+=DAY){const s=shiftOn(t);if(s.start)w.push(s);}return item(esc(p.title),esc(p.note+(w.length?` · due to work ${w.length} of these days`:' · no shifts on these days')),daysTo(p.start)+' days<br>'+fmtD(p.start,{day:'numeric',month:'short',year:'numeric'}));}).join('')}</div>`;
+  if(id==='conns'){const C=conns();return head('Connections',`${C.filter(c=>c.state==='ok').length} live of ${C.length} · all read-only`)+
+    `<div class="list">${C.map(c=>`<div class="it"><i class="dot ${c.state==='ok'?'':c.state}" style="margin-top:7px"></i><span class="main"><span class="t">${esc(c.name)}</span><span class="s">${esc(c.detail)}</span>${c.steps.length?`<ol class="steps">${c.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`:''}${c.action==='google'?`<span class="s" style="margin-top:6px"><a class="pill sm" href="/connect/google">Connect another Google account</a> ${H.google.accounts.map(a=>`<button class="pill sm" type="button" data-a="g-off" data-email="${esc(a.email)}">Disconnect ${esc(a.label)}</button>`).join(' ')}</span>`:''}</span></div>`).join('')}</div>`+
+    `<p style="font-size:13px;color:var(--ash)">GitHub, Cloudflare and Supabase are read by traceytech.app every 2 hours and shared through the same database, so no tokens are copied here.</p>`;}
+  if(id==='sites'){const U=[...H.uptime].sort((a,b)=>siteState(b)==='bad'?1:-1);return head('Sites and uptime','Last 24 hours')+`<div class="list">${U.map(u=>item(`<a href="https://${esc(u.subject)}" target="_blank" rel="noopener">${esc(u.subject)}</a>`,`${u.ok} of ${u.checks} checks OK · last ${ago(u.last)}`,`${u.lastMs!=null?Math.round(u.lastMs)+' ms':''}<br><span class="tag ${siteState(u)==='bad'?'bad':''}">${siteState(u)==='bad'?'Down':'Up'} ${u.lastStatus||''}</span>`)).join('')}</div>`;}
+  if(id==='domains'){const D=(S.domains?.domains||[]).slice().sort((a,b)=>(a.expires?new Date(a.expires):9e15)-(b.expires?new Date(b.expires):9e15));
+    return head('Domains and SSL',S.domains?'Read '+ago(S.domains.updated)+' from public registry data':'Loading')+`<p><button class="pill sm" type="button" data-a="dom-fresh">Check again now</button></p>`+
+    `<div class="list">${D.map(d=>{const n=d.expires?daysTo(d.expires):null;return item(esc(d.domain),esc(d.ok?(d.registrar||'Registrar not shown'):'Registry did not answer ('+d.error+')'),d.expires?`${fmtD(d.expires,{day:'numeric',month:'short',year:'numeric'})}<br><span class="tag ${n<=7?'bad':n<=30?'warn':''}">in ${plural(n,'day')}</span>`:'');}).join('')}</div>`+
+    `<h3>SSL certificates</h3><p>Every domain here is on Cloudflare, which issues and renews certificates automatically. A certificate problem would show as a site not answering in Sites and uptime.</p>`;}
+  if(id==='mailhealth'){const M=S.mail?.domains||[];return head('Email health','SPF and DMARC for each brand mailbox domain')+`<p><button class="pill sm" type="button" data-a="mail-fresh">Check again now</button></p>`+
+    `<div class="list">${M.map(m=>item(esc(m.domain),m.error?esc(m.error):`SPF ${m.spf?'set'+(m.spfAll==='-'?' (strict)':m.spfAll==='~'?' (soft fail)':''):'missing'} · DMARC ${m.dmarc?'policy '+m.policy:'missing'}`,`<span class="tag ${!m.spf||!m.dmarc?'warn':''}">${m.spf&&m.dmarc?(m.policy==='none'?'Monitor only':'Protected'):'Fix'}</span>`)).join('')}</div>`+
+    `<p style="font-size:13px;color:var(--ash)">A DMARC policy of quarantine or reject stops others sending mail as your brands. Start with p=none, check reports for a few weeks, then tighten.</p>`;}
+  if(id==='money'){const st=S.stripe;return head('Money','Read-only')+(st?.configured?`<div class="kv"><div><small>Available</small><b>${money(st.available)}</b></div><div><small>Pending</small><b>${money(st.pending)}</b></div></div><h3>Recent payments</h3><div class="list">${st.charges.map(c=>item(money([c]),esc(c.desc||''),`${new Date(c.created*1000).toLocaleDateString('en-GB')}<br><span class="tag ${c.status!=='succeeded'?'bad':''}">${c.refunded?'Refunded':c.status}</span>`)).join('')}</div>`:'')+
+    ['Stripe','Tide and accounts'].map(n=>{const c=conns().find(x=>x.name===n);return c.state==='ok'?'':`<h3>${esc(n)}</h3><ol class="steps">${c.steps.map(s=>`<li>${esc(s)}</li>`).join('')}</ol>`;}).join('');}
+  if(id==='security')return head('Security','Portal sign-ins and account checks')+`<h3>Recent sign-ins</h3>${H.logins.length?`<div class="list">${H.logins.map(l=>item(fmtD(l.at,{weekday:'short',day:'numeric',month:'short'})+' '+fmtT(l.at),esc(l.country||'Unknown country'))).join('')}</div>`:'<p class="empty">None recorded yet.</p>'}`+
+    `<p><button class="pill" type="button" data-a="out-all">Sign out everywhere</button></p><h3>Account checklist</h3><ol class="steps"><li>Two hardware keys added to Proton (admin@traceytech.co.uk), GitHub, Cloudflare, Supabase and Google</li><li>Recovery codes for each saved in your password manager</li><li>SMS codes turned off wherever a key or app code is available</li><li>Business repos moved to a TraceyTech GitHub organisation</li><li>Supabase projects moved to a TraceyTech organisation</li><li>Cloudflare Super Administrator set to admin@traceytech.co.uk</li></ol>`;
+  return head('Not found','');
+}
+function monthCal(d,ev=[]){const m=new Date(d);m.setDate(1);m.setHours(0,0,0,0);const first=(m.getDay()+6)%7,len=new Date(m.getFullYear(),m.getMonth()+1,0).getDate(),today=+sod(Date.now());
+  let h=`<h3>${fmtD(m,{month:'long',year:'numeric'})}</h3><div class="cal">`+['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map(x=>`<div style="min-height:0;background:none;padding:2px 6px"><b>${x}</b></div>`).join('')+'<div style="background:none"></div>'.repeat(first);
+  for(let i=1;i<=len;i++){const day=new Date(m.getFullYear(),m.getMonth(),i),s=shiftOn(day),e=ev.filter(x=>+sod(x.start)===+day);
+    h+=`<div class="${s.c} ${+day===today?'today':''}" title="${esc(shiftTxt(s)+(s.proj?' (projected)':''))}"><b>${i}</b>${s.c==='R'?'':s.c==='V'?'Leave':s.c}${s.proj?'*':''}${e.map(x=>`<br>· ${esc(x.title.slice(0,18))}`).join('')}</div>`;}
+  return h+'</div>';}
+function wire(P,id){
+  P.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>open(b.dataset.go,lastTile)));
+  P.querySelectorAll('[data-a]').forEach(b=>b.addEventListener('click',async()=>{const a=b.dataset.a,n=Number(b.dataset.id);
+    try{
+      if(a==='close')return close();
+      if(a==='task')await api('/api/task',{id:n,done:b.dataset.done==='1'});
+      if(a==='todo')await api('/api/todo',{id:n,state:b.dataset.state});
+      if(a==='idea-rm')await api('/api/idea',{id:n,remove:true});
+      if(a==='ren-rm')await api('/api/renewal',{id:n,remove:true});
+      if(a==='enq')await api('/api/enquiry',{id:n,state:b.dataset.state});
+      if(a==='g-off'){if(!confirm('Disconnect '+b.dataset.email+'? traceytech.app will stop reading it too.'))return;await api('/api/google/disconnect',{email:b.dataset.email});await loadFeed();}
+      if(a==='dom-fresh'){b.textContent='Checking…';S.domains=await api('/api/checks/domains?fresh=1');}
+      if(a==='mail-fresh'){b.textContent='Checking…';S.mail=await api('/api/checks/mail?fresh=1');}
+      if(a==='out-all'){await fetch('/auth/logout?everywhere=1',{method:'POST',credentials:'same-origin'});location.replace('/login');return;}
+      await loadHub();reopen();
+    }catch(e){toast(e.message,true);}
+  }));
+  P.querySelectorAll('form[data-f]').forEach(f=>f.addEventListener('submit',async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));if(f.dataset.grp)d.grp=f.dataset.grp;
+    try{await api('/api/'+f.dataset.f,d);await loadHub();reopen();toast('Saved');}catch(x){toast(x.message,true);}}));
+}
+
+/* ---------- loading ---------- */
+async function loadHub(){S.hub=await api('/api/hub');render();}
+async function loadFeed(){try{S.feed=await api('/api/google/feed');}catch(e){S.feed={accounts:[]};S.err.feed=e.message;}render();}
+async function loadChecks(){await Promise.all([
+  api('/api/checks/domains').then(x=>S.domains=x).catch(()=>{}),
+  api('/api/checks/mail').then(x=>S.mail=x).catch(()=>{}),
+  api('/api/checks/company').then(x=>S.company=x).catch(()=>{}),
+  api('/api/stripe').then(x=>S.stripe=x).catch(()=>{})]);render();}
+async function loadAll(){try{await loadHub();}catch(e){$('updated').textContent=e.message;return;}loadFeed();loadChecks();}
+$('refresh').addEventListener('click',()=>{$('updated').textContent='Refreshing…';loadAll();});
+$('logout').addEventListener('click',async()=>{await fetch('/auth/logout',{method:'POST',credentials:'same-origin'}).catch(()=>{});location.replace('/login');});
+const tick=()=>{const d=new Date();$('clock').textContent=d.toLocaleDateString('en-GB',{timeZone:TZ,weekday:'short',day:'numeric',month:'short'})+' · '+fmtT(d);const h=+d.toLocaleString('en-GB',{timeZone:TZ,hour:'numeric',hour12:false});$('hello').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+', Nathan';};
+tick();setInterval(tick,15000);
+if(/google=connected/.test(location.search)){toast('Google connected');history.replaceState(null,'','/');}
+if(/google=failed/.test(location.search)){toast('Google did not connect. Check the redirect address in Connections.',true);history.replaceState(null,'','/');}
+loadAll();setInterval(()=>{if(!document.hidden&&$('pane').hidden)loadAll();},5*6e4);
+
+/* ---------- background: brushed silver satin, slow ---------- */
+try{
+  if(!window.THREE||matchMedia('(prefers-reduced-motion: reduce)').matches)throw 0;
+  const c=$('bg'),r=new THREE.WebGLRenderer({canvas:c,powerPreference:'low-power'});r.setPixelRatio(.6);
+  const s=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),u={t:{value:0},a:{value:1}};
+  s.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:u,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position,1.);}',
+  fragmentShader:'precision highp float;varying vec2 v;uniform float t;uniform float a;float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){float s=0.,m=.5;for(int i=0;i<5;i++){s+=m*n(p);p=p*2.03+vec2(1.7,9.2);m*=.5;}return s;}void main(){vec2 p=(v-.5)*vec2(a,1.);float k=t*.015;vec2 q=vec2(fb(p*1.3+k),fb(p*1.3+vec2(5.2,1.3)-k));float f=fb(p*1.1+q*1.6);vec2 lp=vec2(.35*a,.42);float key=exp(-dot(p-lp,p-lp)*1.6);float l=.022+smoothstep(.25,.95,f)*.05*(.5+key)+key*.05;gl_FragColor=vec4(vec3(l)*vec3(.97,.98,1.),1.);}'})));
+  const fit=()=>{r.setSize(innerWidth,innerHeight,false);u.a.value=innerWidth/innerHeight;};fit();addEventListener('resize',fit);
+  const go=now=>{requestAnimationFrame(go);if(document.hidden)return;u.t.value=now/1000;r.render(s,cam);};requestAnimationFrame(go);
+}catch(e){}
+})();
+</script>
+</body>
+</html>
