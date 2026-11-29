@@ -286,7 +286,7 @@ function conns(){
   const g=H.google,acc=S.feed?.accounts||[];
   return [
     {name:'Google (Gmail and Calendar)',state:!g.configured?'off':acc.some(a=>a.error)?'bad':g.accounts.length?'ok':'off',detail:g.accounts.length?g.accounts.map(a=>a.label+': '+a.email).join(', '):'Not connected',
-      steps:!g.configured?['In Google Cloud, open the TraceyTech OAuth client and add https://portal.traceytech.co.uk/connect/google/callback as an authorised redirect address','Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to the traceytech-web Worker, with the same values as traceytech.app, so your existing Google connections carry over']:['Press Connect another Google account below to add a mailbox'],action:g.configured?'google':''},
+      steps:!g.configured?['In Google Cloud, open the TraceyTech OAuth client and add https://portal.traceytech.co.uk/connect/google/callback as an authorised redirect address','Add GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET to the traceytech-web Worker as secrets, then connect each Google account here']:['Press Connect another Google account below to add a mailbox'],action:g.configured?'google':''},
     {name:'GitHub',state:st(src('GitHub')),detail:src('GitHub')?.data?`${src('GitHub').data.count} repos, ${src('GitHub').data.openIssues} open issues · read ${ago(src('GitHub').observed)}`:'Read by traceytech.app every 2 hours',steps:[]},
     {name:'Cloudflare',state:st(src('Cloudflare')),detail:src('Cloudflare')?.data?`${src('Cloudflare').data.count} domains · read ${ago(src('Cloudflare').observed)}`:'Read by traceytech.app every 2 hours',steps:[]},
     {name:'Supabase',state:st(src('Supabase')),detail:src('Supabase')?.data?`${src('Supabase').data.count} projects · read ${ago(src('Supabase').observed)}`:'Read by traceytech.app every 2 hours',steps:[]},
@@ -391,7 +391,7 @@ function wire(P,id){
       if(a==='idea-rm')await api('/api/idea',{id:n,remove:true});
       if(a==='ren-rm')await api('/api/renewal',{id:n,remove:true});
       if(a==='enq')await api('/api/enquiry',{id:n,state:b.dataset.state});
-      if(a==='g-off'){if(!confirm('Disconnect '+b.dataset.email+'? traceytech.app will stop reading it too.'))return;await api('/api/google/disconnect',{email:b.dataset.email});await loadFeed();}
+      if(a==='g-off'){if(!confirm('Disconnect '+b.dataset.email+'? This only affects the portal.'))return;await api('/api/google/disconnect',{email:b.dataset.email});await loadFeed();}
       if(a==='dom-fresh'){b.textContent='Checking…';S.domains=await api('/api/checks/domains?fresh=1');}
       if(a==='mail-fresh'){b.textContent='Checking…';S.mail=await api('/api/checks/mail?fresh=1');}
       if(a==='out-all'){await fetch('/auth/logout?everywhere=1',{method:'POST',credentials:'same-origin'});location.replace('/login');return;}

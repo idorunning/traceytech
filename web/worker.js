@@ -98,17 +98,17 @@ async function authRoutes(r, env, u) {
   return null;
 }
 
-/* ---------- Google: read-only, shares encrypted tokens with traceytech.app (same client secret) ---------- */
+/* ---------- Google: read-only. The portal keeps its own encrypted tokens (web_google_accts) so its client secret can differ from traceytech.app's ---------- */
 const GSCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/gmail.readonly', 'https://www.googleapis.com/auth/calendar.readonly', 'https://www.googleapis.com/auth/webmasters.readonly', 'https://www.googleapis.com/auth/drive.metadata.readonly'];
 async function gSign(env, msg) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('tt-state:' + env.GOOGLE_CLIENT_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return b64u(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg))); }
 async function gKey(env) { return crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tt-tokens:' + env.GOOGLE_CLIENT_SECRET)), 'AES-GCM', false, ['encrypt', 'decrypt']); }
 async function enc(env, t) { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64u(iv) + '.' + b64u(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await gKey(env), new TextEncoder().encode(t))); }
 async function dec(env, s) { const [a, b] = s.split('.'); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(a) }, await gKey(env), unb64u(b))); }
-async function gTables(env) { await run(env.DB, 'CREATE TABLE IF NOT EXISTS google_accts(email TEXT PRIMARY KEY,scopes TEXT,refresh_enc TEXT,updated TEXT,added TEXT)'); }
+async function gTables(env) { await run(env.DB, 'CREATE TABLE IF NOT EXISTS web_google_accts(email TEXT PRIMARY KEY,scopes TEXT,refresh_enc TEXT,updated TEXT,added TEXT)'); }
 const gLabel = e => /thinkingaboutpolicing\.org$/i.test(e) ? 'Policing' : /traceytech\.co\.uk$/i.test(e) ? 'TraceyTech' : /@(gmail|googlemail)\.com$/i.test(e) ? 'Personal' : String(e).split('@')[0].slice(0, 12);
 async function gAccess(env, email) {
   await gTables(env);
-  const row = await one(env.DB, 'SELECT * FROM google_accts WHERE email=?', String(email).toLowerCase()); if (!row) return null;
+  const row = await one(env.DB, 'SELECT * FROM web_google_accts WHERE email=?', String(email).toLowerCase()); if (!row) return null;
   let rt; try { rt = await dec(env, row.refresh_enc); } catch { return { error: 'saved access could not be read', row }; }
   const tr = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: rt, grant_type: 'refresh_token' }) });
   const j = await tr.json().catch(() => ({})); if (!tr.ok || !j.access_token) return { error: j.error_description || j.error || 'HTTP ' + tr.status, row };
@@ -158,11 +158,11 @@ async function googleRoutes(r, env, u) {
     const j = await tr.json().catch(() => ({})); if (!tr.ok || !j.refresh_token) return Response.redirect(u.origin + '/?google=failed', 302);
     let email = ''; try { email = claims(j.id_token).email || ''; } catch { }
     await gTables(env);
-    await run(env.DB, 'INSERT INTO google_accts(email,scopes,refresh_enc,updated,added) VALUES(?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET scopes=excluded.scopes,refresh_enc=excluded.refresh_enc,updated=excluded.updated', (email || 'account').toLowerCase(), j.scope || '', await enc(env, j.refresh_token), now(), now());
+    await run(env.DB, 'INSERT INTO web_google_accts(email,scopes,refresh_enc,updated,added) VALUES(?,?,?,?,?) ON CONFLICT(email) DO UPDATE SET scopes=excluded.scopes,refresh_enc=excluded.refresh_enc,updated=excluded.updated', (email || 'account').toLowerCase(), j.scope || '', await enc(env, j.refresh_token), now(), now());
     return Response.redirect(u.origin + '/?google=connected', 302);
   }
   if (p === '/api/google/feed' && r.method === 'GET') {
-    await gTables(env); const rows = await all(env.DB, 'SELECT email FROM google_accts ORDER BY added');
+    await gTables(env); const rows = await all(env.DB, 'SELECT email FROM web_google_accts ORDER BY added');
     const accounts = await Promise.all(rows.map(async rw => {
       const a = await gAccess(env, rw.email); const label = gLabel(rw.email);
       if (!a || a.error) return { email: rw.email, label, error: 'Google refused the saved access (' + ((a && a.error) || 'unknown') + '). Connect again.' };
@@ -173,9 +173,9 @@ async function googleRoutes(r, env, u) {
   if (p === '/api/google/disconnect' && r.method === 'POST') {
     if (!sameOrigin(r, u)) return json({ error: 'Request origin could not be verified.' }, 403);
     const b = await body(r); const em = str(b.email, 200).toLowerCase(); await gTables(env);
-    const row = await one(env.DB, 'SELECT refresh_enc FROM google_accts WHERE email=?', em);
+    const row = await one(env.DB, 'SELECT refresh_enc FROM web_google_accts WHERE email=?', em);
     if (row) { try { await fetch('https://oauth2.googleapis.com/revoke', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: await dec(env, row.refresh_enc) }) }); } catch { } }
-    await run(env.DB, 'DELETE FROM google_accts WHERE email=?', em); return json({ ok: true });
+    await run(env.DB, 'DELETE FROM web_google_accts WHERE email=?', em); return json({ ok: true });
   }
   return null;
 }
@@ -250,7 +250,7 @@ async function hub(env) {
     all(env.DB, "SELECT id,name,email,org,topic,message,state,created FROM web_enquiries ORDER BY id DESC LIMIT 30"),
     all(env.DB, "SELECT subject,metric,value,observed FROM tt_observations WHERE observed>? ORDER BY observed", since),
     one(env.DB, "SELECT content,updated FROM tt_reports WHERE kind='connections'"),
-    all(env.DB, 'SELECT email,updated FROM google_accts ORDER BY added'),
+    all(env.DB, 'SELECT email,updated FROM web_google_accts ORDER BY added'),
     all(env.DB, 'SELECT at,country FROM web_signins ORDER BY id DESC LIMIT 5'),
     all(env.DB, 'SELECT code FROM goat_sites ORDER BY code').catch(() => [])
   ]);
