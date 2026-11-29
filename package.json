@@ -2,10 +2,13 @@
   "name": "traceytech",
   "private": true,
   "type": "module",
-  "description": "TraceyTech cockpit at traceytech.app: the app page and its 3D glass layer.",
+  "description": "TraceyTech: the public site at www.traceytech.co.uk, the staff portal at portal.traceytech.co.uk, and the traceytech.app cockpit.",
   "scripts": {
     "build": "vite build --config glass/vite.config.js && node scripts/build.mjs",
-    "deploy": "node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs",
+    "web:dev": "wrangler dev --config web/wrangler.toml --local",
+    "web:build": "node scripts/build-web.mjs",
+    "web:deploy": "wrangler deploy --config web/wrangler.toml"
   },
   "dependencies": {
     "@react-three/drei": "9.114.0",
@@ -15,6 +18,7 @@
   },
   "devDependencies": {
     "@vitejs/plugin-react": "4.3.3",
-    "vite": "5.4.10"
+    "vite": "5.4.10",
+    "wrangler": "^3.114.17"
   }
 }

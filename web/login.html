@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Sign in · TraceyTech portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500&family=Geist+Mono:wght@400&display=swap" rel="stylesheet">
+<style nonce="NONCE_PLACEHOLDER">
+:root{color-scheme:dark;--void:#0b0b0c;--ash:#8d9096;--silver:#c0c4c8;--mist:#dcdedf;--white:#f5f5f4;--line:rgba(245,245,244,.14)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:var(--void);color:var(--white);font-family:"Geist",ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased;padding:20px}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.card{position:relative;z-index:1;width:min(400px,100%);border-radius:28px;padding:34px 30px 30px;
+  background:linear-gradient(155deg,rgba(255,255,255,.08),rgba(255,255,255,.015) 46%,rgba(255,255,255,.035)),rgba(14,14,16,.82);
+  box-shadow:inset 0 0 0 1px rgba(192,196,200,.2),inset 0 1px 0 rgba(255,255,255,.1),0 0 40px -18px rgba(192,196,200,.55),0 40px 80px -40px #000;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);transition:opacity .45s,transform .45s}
+.card.leaving{opacity:0;transform:scale(.96)}
+.mark{display:flex;align-items:center;gap:10px;font-weight:500;margin-bottom:26px}
+.mark svg{width:22px;height:22px}
+h1{font-weight:400;font-size:26px;letter-spacing:-.02em;margin:0 0 6px}
+p{color:var(--mist);margin:0 0 20px;font-size:15px;line-height:1.5}
+label{display:grid;gap:6px;font-family:"Geist Mono",ui-monospace,monospace;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--ash);margin-bottom:14px}
+input{font:inherit;font-family:"Geist",system-ui,sans-serif;font-size:16px;letter-spacing:0;text-transform:none;color:var(--white);background:rgba(8,8,9,.8);border:0;border-radius:14px;padding:14px 16px;box-shadow:inset 0 0 0 1px var(--line);width:100%}
+input:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--silver)}
+input.code{font-family:"Geist Mono",ui-monospace,monospace;font-size:24px;letter-spacing:.4em;text-align:center}
+button{font:inherit;width:100%;padding:14px;border:0;border-radius:999px;cursor:pointer;font-weight:500;background:linear-gradient(180deg,#f5f5f4,#c9ccd0);color:#0b0b0c;margin-top:6px}
+button[disabled]{opacity:.6;cursor:progress}
+.link{background:none;color:var(--ash);width:auto;padding:8px 0;margin-top:10px;font-size:14px}
+.err{color:#ff8a80;font-size:14px;min-height:20px;margin-top:10px}
+.qr{display:block;width:180px;height:180px;margin:0 auto 12px;background:#fff;border-radius:14px;padding:8px}
+.secret{font-family:"Geist Mono",ui-monospace,monospace;font-size:12px;word-break:break-all;color:var(--ash);text-align:center;margin-bottom:16px}
+.foot{margin-top:22px;font-size:12.5px;color:var(--ash);text-align:center}
+.foot a{color:var(--mist)}
+</style>
+</head>
+<body>
+<canvas id="bg" aria-hidden="true"></canvas>
+<main class="card" id="card">
+  <div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v3.2h-7.4V20h-3.2V7.2H3z" fill="#e3e4e5"/><path d="M14.8 11.2H21v3h-2.9V20h-3.3z" fill="#9ea2a7"/></svg>TraceyTech portal</div>
+
+  <form id="s-pass">
+    <h1>Staff sign in</h1>
+    <p>For TraceyTech staff only. You will need your authenticator app.</p>
+    <label>Email<input id="email" type="email" autocomplete="username" required></label>
+    <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+    <button id="b-pass" type="submit">Continue</button>
+    <div class="err" id="e-pass" role="alert"></div>
+  </form>
+
+  <form id="s-enrol" hidden>
+    <h1>Set up your authenticator</h1>
+    <p>Scan this with your authenticator app, then enter the 6-digit code it shows.</p>
+    <img class="qr" id="qr" alt="Authenticator QR code">
+    <div class="secret" id="secret"></div>
+    <label>Code<input id="c-enrol" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+    <button id="b-enrol" type="submit">Confirm and sign in</button>
+    <div class="err" id="e-enrol" role="alert"></div>
+  </form>
+
+  <form id="s-code" hidden>
+    <h1>Enter your code</h1>
+    <p>Open your authenticator app and enter the 6-digit code for TraceyTech.</p>
+    <label>Code<input id="c-code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
+    <button id="b-code" type="submit">Sign in</button>
+    <button class="link" id="restart" type="button">Use a different account</button>
+    <div class="err" id="e-code" role="alert"></div>
+  </form>
+
+  <div class="foot"><a href="https://www.traceytech.co.uk/">Back to traceytech.co.uk</a></div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js" nonce="NONCE_PLACEHOLDER"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" nonce="NONCE_PLACEHOLDER"></script>
+<script nonce="NONCE_PLACEHOLDER">
+(() => {
+const SB_URL='SB_URL_PLACEHOLDER', SB_KEY='SB_KEY_PLACEHOLDER';
+const $=id=>document.getElementById(id);
+const steps=['s-pass','s-enrol','s-code'];
+function show(id){steps.forEach(s=>$(s).hidden=s!==id);const f=$(id).querySelector('input');if(f)setTimeout(()=>f.focus(),30);}
+function err(id,msg){$(id).textContent=msg||'';}
+function busy(b,on,label){b.disabled=on;if(label)b.textContent=label;}
+if(!window.supabase){err('e-pass','The sign-in service could not load. Check your connection and reload.');$('b-pass').disabled=true;return;}
+const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
+let factorId=null;
+$('s-pass').addEventListener('submit',async e=>{
+  e.preventDefault();err('e-pass');const b=$('b-pass');busy(b,true,'Checking…');
+  try{
+    const {error}=await sb.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+    if(error)throw Error(error.status===400?'That email and password don’t match. Try again.':error.message);
+    $('password').value='';
+    const {data:f,error:fe}=await sb.auth.mfa.listFactors();if(fe)throw fe;
+    const ready=(f.totp||[]).find(x=>x.status==='verified');
+    if(ready){factorId=ready.id;show('s-code');return;}
+    for(const x of (f.all||[]))if(x.factor_type==='totp'&&x.status!=='verified')await sb.auth.mfa.unenroll({factorId:x.id});
+    const {data:en,error:ee}=await sb.auth.mfa.enroll({factorType:'totp',friendlyName:'TraceyTech',issuer:'TraceyTech'});if(ee)throw ee;
+    factorId=en.id;$('qr').src=en.totp.qr_code;$('secret').textContent=en.totp.secret;show('s-enrol');
+  }catch(x){err('e-pass',x.message||'Sign-in failed. Try again.');}
+  finally{busy(b,false,'Continue');}
+});
+async function verify(inputId,errId,btnId,label){
+  err(errId);const b=$(btnId);const code=$(inputId).value.replace(/\D/g,'');
+  if(code.length!==6){err(errId,'Enter the 6 digits from your authenticator app.');return;}
+  busy(b,true,'Verifying…');
+  try{
+    const {error}=await sb.auth.mfa.challengeAndVerify({factorId,code});
+    if(error)throw Error(/invalid|expired/i.test(error.message)?'That code didn’t work. Wait for the next code and try again.':error.message);
+    const {data:{session}}=await sb.auth.getSession();
+    const r=await fetch('/auth/session',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({access_token:session.access_token,refresh_token:session.refresh_token})});
+    if(!r.ok){const j=await r.json().catch(()=>({}));throw Error(j.error||'The portal could not start your session. Try again.');}
+    b.textContent='Signed in';$('card').classList.add('leaving');setTimeout(()=>location.replace('/'),450);
+  }catch(x){err(errId,x.message);$(inputId).value='';$(inputId).focus();busy(b,false,label);}
+}
+$('s-enrol').addEventListener('submit',e=>{e.preventDefault();verify('c-enrol','e-enrol','b-enrol','Confirm and sign in');});
+$('s-code').addEventListener('submit',e=>{e.preventDefault();verify('c-code','e-code','b-code','Sign in');});
+['c-enrol','c-code'].forEach(id=>$(id).addEventListener('input',e=>{e.target.value=e.target.value.replace(/\D/g,'').slice(0,6);if(e.target.value.length===6)e.target.form.requestSubmit();}));
+$('restart').addEventListener('click',async()=>{await sb.auth.signOut({scope:'local'});factorId=null;show('s-pass');});
+show('s-pass');
+/* background: slow brushed-silver satin */
+try{
+  if(!window.THREE||matchMedia('(prefers-reduced-motion: reduce)').matches)throw 0;
+  const c=$('bg'),r=new THREE.WebGLRenderer({canvas:c,powerPreference:'low-power'});r.setPixelRatio(.75);
+  const s=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),u={t:{value:0},a:{value:1}};
+  s.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:u,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position,1.);}',
+  fragmentShader:'precision highp float;varying vec2 v;uniform float t;uniform float a;float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){float s=0.,m=.5;for(int i=0;i<5;i++){s+=m*n(p);p=p*2.03+vec2(1.7,9.2);m*=.5;}return s;}void main(){vec2 p=(v-.5)*vec2(a,1.);float k=t*.02;vec2 q=vec2(fb(p*1.4+k),fb(p*1.4+vec2(5.2,1.3)-k));float f=fb(p*1.2+q*1.6);vec2 lp=vec2(-.3*a,.3);float key=exp(-dot(p-lp,p-lp)*1.8);float l=.035+smoothstep(.25,.95,f)*.06*(.5+key)+key*.07;l*=mix(.5,1.,smoothstep(1.1,.15,length(p)));gl_FragColor=vec4(vec3(l)*vec3(.97,.98,1.),1.);}'})));
+  const fit=()=>{r.setSize(innerWidth,innerHeight,false);u.a.value=innerWidth/innerHeight;};fit();addEventListener('resize',fit);
+  const go=now=>{u.t.value=now/1000;r.render(s,cam);requestAnimationFrame(go);};requestAnimationFrame(go);
+}catch(e){}
+})();
+</script>
+</body>
+</html>
