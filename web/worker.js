@@ -100,8 +100,10 @@ async function authRoutes(r, env, u) {
 
 /* ---------- Google: read-only. The portal keeps its own encrypted tokens (web_google_accts) so its client secret can differ from traceytech.app's ---------- */
 const GSCOPES = ['openid', 'email', 'https://www.googleapis.com/auth/gmail.readonly', 'https://www.googleapis.com/auth/calendar.readonly', 'https://www.googleapis.com/auth/webmasters.readonly', 'https://www.googleapis.com/auth/drive.metadata.readonly'];
-async function gSign(env, msg) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('tt-state:' + env.GOOGLE_CLIENT_SECRET), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return b64u(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg))); }
-async function gKey(env) { return crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tt-tokens:' + env.GOOGLE_CLIENT_SECRET)), 'AES-GCM', false, ['encrypt', 'decrypt']); }
+const gId = env => String(env.GOOGLE_CLIENT_ID || '').trim();
+const gSec = env => String(env.GOOGLE_CLIENT_SECRET || '').trim();
+async function gSign(env, msg) { const k = await crypto.subtle.importKey('raw', new TextEncoder().encode('tt-state:' + gSec(env)), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']); return b64u(await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(msg))); }
+async function gKey(env) { return crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode('tt-tokens:' + gSec(env))), 'AES-GCM', false, ['encrypt', 'decrypt']); }
 async function enc(env, t) { const iv = crypto.getRandomValues(new Uint8Array(12)); return b64u(iv) + '.' + b64u(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await gKey(env), new TextEncoder().encode(t))); }
 async function dec(env, s) { const [a, b] = s.split('.'); return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64u(a) }, await gKey(env), unb64u(b))); }
 async function gTables(env) { await run(env.DB, 'CREATE TABLE IF NOT EXISTS web_google_accts(email TEXT PRIMARY KEY,scopes TEXT,refresh_enc TEXT,updated TEXT,added TEXT)'); }
@@ -110,7 +112,7 @@ async function gAccess(env, email) {
   await gTables(env);
   const row = await one(env.DB, 'SELECT * FROM web_google_accts WHERE email=?', String(email).toLowerCase()); if (!row) return null;
   let rt; try { rt = await dec(env, row.refresh_enc); } catch { return { error: 'saved access could not be read', row }; }
-  const tr = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, refresh_token: rt, grant_type: 'refresh_token' }) });
+  const tr = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ client_id: gId(env), client_secret: gSec(env), refresh_token: rt, grant_type: 'refresh_token' }) });
   const j = await tr.json().catch(() => ({})); if (!tr.ok || !j.access_token) return { error: j.error_description || j.error || 'HTTP ' + tr.status, row };
   return { token: j.access_token, row };
 }
@@ -143,18 +145,18 @@ async function feedFor(token) {
 }
 async function googleRoutes(r, env, u) {
   const p = u.pathname; if (!(p.startsWith('/connect/google') || p.startsWith('/api/google/'))) return null;
-  const configured = !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
+  const configured = !!(gId(env) && gSec(env));
   const redirect = u.origin + '/connect/google/callback';
   if (!configured) return p.startsWith('/api/') ? json({ configured: false, connected: false, accounts: [] }) : new Response('Google keys are not saved on this Worker yet.', { status: 503, headers: PRIVATE });
   if (p === '/connect/google' && r.method === 'GET') {
     const ts = String(Date.now()), n = b64u(crypto.getRandomValues(new Uint8Array(12))); const st = ts + '.' + n + '.' + await gSign(env, ts + '.' + n);
-    const q = new URLSearchParams({ client_id: env.GOOGLE_CLIENT_ID, redirect_uri: redirect, response_type: 'code', scope: GSCOPES.join(' '), access_type: 'offline', prompt: 'select_account consent', include_granted_scopes: 'false', state: st });
+    const q = new URLSearchParams({ client_id: gId(env), redirect_uri: redirect, response_type: 'code', scope: GSCOPES.join(' '), access_type: 'offline', prompt: 'select_account consent', include_granted_scopes: 'false', state: st });
     return new Response(null, { status: 302, headers: { ...PRIVATE, Location: 'https://accounts.google.com/o/oauth2/v2/auth?' + q } });
   }
   if (p === '/connect/google/finish' && r.method === 'GET') {
     const code = u.searchParams.get('code'), st = (u.searchParams.get('state') || '').split('.');
     if (u.searchParams.get('error') || !code || st.length !== 3 || Date.now() - Number(st[0]) > 600000 || st[2] !== await gSign(env, st[0] + '.' + st[1])) return Response.redirect(u.origin + '/?google=failed', 302);
-    const tr = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code, client_id: env.GOOGLE_CLIENT_ID, client_secret: env.GOOGLE_CLIENT_SECRET, redirect_uri: redirect, grant_type: 'authorization_code' }) });
+    const tr = await fetch('https://oauth2.googleapis.com/token', { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ code, client_id: gId(env), client_secret: gSec(env), redirect_uri: redirect, grant_type: 'authorization_code' }) });
     const j = await tr.json().catch(() => ({})); if (!tr.ok || !j.refresh_token) return Response.redirect(u.origin + '/?google=failed', 302);
     let email = ''; try { email = claims(j.id_token).email || ''; } catch { }
     await gTables(env);
@@ -263,7 +265,7 @@ async function hub(env) {
   let connections = null; try { connections = { ...JSON.parse(rep.content), updated: rep.updated }; } catch { }
   return {
     brands: BRANDS, assets, tasks, todos, lists, ideas, renewals, enquiries, uptime: Object.values(up), connections,
-    google: { configured: !!(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET), accounts: gaccts.map(a => ({ email: a.email, label: gLabel(a.email), updated: a.updated })) },
+    google: { configured: !!(gId(env) && gSec(env)), accounts: gaccts.map(a => ({ email: a.email, label: gLabel(a.email), updated: a.updated })) },
     secrets: { github: !!env.GITHUB_TOKEN, cloudflare: !!env.CLOUDFLARE_API_TOKEN, supabase: !!env.SUPABASE_ACCESS_TOKEN, companiesHouse: !!(env.COMPANIES_HOUSE_KEY && env.COMPANY_NUMBER), stripe: !!env.STRIPE_READ_KEY },
     goat: goat.map(g => g.code), logins, at: now()
   };
