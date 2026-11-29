@@ -4,7 +4,7 @@ name: Deploy website and portal
 on:
   workflow_dispatch:
   push:
-    branches: [main, web-site-and-portal]
+    branches: [main, web-site-and-portal, portal-redesign]  # portal-redesign only updates the preview copy
     paths: ['web/**', '.github/workflows/deploy-web.yml']
 concurrency: deploy-web
 jobs:
@@ -19,6 +19,7 @@ jobs:
         with: { node-version: 20, cache: npm }
       - run: npm ci
       - name: Public site and portal (traceytech-web)
+        if: github.ref_name != 'portal-redesign'
         run: npx wrangler deploy --config web/wrangler.toml
       - name: Portal preview copy (traceytech-portal-preview; its cron does nothing)
         run: npx wrangler deploy --config web/wrangler.toml --env preview

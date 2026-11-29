@@ -236,17 +236,21 @@ async function portalTables(env) {
     env.DB.prepare("CREATE TABLE IF NOT EXISTS todos(id INTEGER PRIMARY KEY AUTOINCREMENT,text TEXT NOT NULL,cat TEXT,place TEXT,ctx TEXT,due TEXT,state TEXT DEFAULT 'open',created TEXT,updated TEXT)"),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS tt_observations (id INTEGER PRIMARY KEY AUTOINCREMENT, subject TEXT NOT NULL, metric TEXT NOT NULL, value REAL NOT NULL, observed TEXT NOT NULL)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS tt_reports (kind TEXT PRIMARY KEY, content TEXT NOT NULL, updated TEXT NOT NULL, status TEXT NOT NULL)'),
-    env.DB.prepare('CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY,kind TEXT,name TEXT,account TEXT,status TEXT,url TEXT,grp TEXT,owner TEXT,payer TEXT)')
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS assets (id TEXT PRIMARY KEY,kind TEXT,name TEXT,account TEXT,status TEXT,url TEXT,grp TEXT,owner TEXT,payer TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS todo_lists(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,color TEXT,sort INTEGER DEFAULT 0,cat TEXT,created TEXT,kind TEXT,columns TEXT,purpose TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS todo_list_items(todo_id INTEGER PRIMARY KEY,list_id INTEGER NOT NULL,fields TEXT,filed_by TEXT)'),
+    /* apps, accounts (where to sign in and with which login; never passwords) and mailboxes */
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS web_links(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,name TEXT NOT NULL,url TEXT,login TEXT,grp TEXT,note TEXT,sort INTEGER DEFAULT 0,created TEXT)')
   ]);
 }
 async function hub(env) {
   await portalTables(env); await gTables(env); await signins(env);
   const since = new Date(Date.now() - 864e5).toISOString();
-  const [assets, tasks, todos, lists, ideas, renewals, enquiries, obs, rep, gaccts, logins, goat] = await Promise.all([
+  const [assets, tasks, todos, lists, ideas, renewals, enquiries, obs, rep, gaccts, logins, goat, links, voice] = await Promise.all([
     all(env.DB, 'SELECT kind,name,status,url,grp FROM assets ORDER BY grp,kind,name'),
     all(env.DB, "SELECT id,title,priority,grp,detail,done FROM tasks ORDER BY done,CASE priority WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END,id"),
-    all(env.DB, "SELECT id,text,cat,due,state,created FROM todos WHERE state='open' OR (state='done' AND updated>?) ORDER BY state DESC, COALESCE(NULLIF(due,''),'9999'), id DESC LIMIT 200", since),
-    all(env.DB, 'SELECT id,name,cat FROM todo_lists ORDER BY sort,id').catch(() => []),
+    all(env.DB, "SELECT t.id,t.text,t.cat,t.due,t.state,t.created,i.list_id AS list FROM todos t LEFT JOIN todo_list_items i ON i.todo_id=t.id WHERE t.state='open' OR (t.state='done' AND t.updated>?) ORDER BY t.state DESC, COALESCE(NULLIF(t.due,''),'9999'), t.id DESC LIMIT 400", since),
+    all(env.DB, 'SELECT id,name,color,cat,purpose FROM todo_lists ORDER BY sort,id').catch(() => []),
     all(env.DB, 'SELECT id,text,grp,created FROM web_ideas ORDER BY id DESC LIMIT 200'),
     all(env.DB, "SELECT id,name,due,grp,cost,note FROM web_renewals ORDER BY COALESCE(NULLIF(due,''),'9999')"),
     all(env.DB, "SELECT id,name,email,org,topic,message,state,created FROM web_enquiries ORDER BY id DESC LIMIT 30"),
@@ -254,7 +258,9 @@ async function hub(env) {
     one(env.DB, "SELECT content,updated FROM tt_reports WHERE kind='connections'"),
     all(env.DB, 'SELECT email,updated FROM web_google_accts ORDER BY added'),
     all(env.DB, 'SELECT at,country FROM web_signins ORDER BY id DESC LIMIT 5'),
-    all(env.DB, 'SELECT code FROM goat_sites ORDER BY code').catch(() => [])
+    all(env.DB, 'SELECT code FROM goat_sites ORDER BY code').catch(() => []),
+    all(env.DB, 'SELECT id,kind,name,url,login,grp,note FROM web_links ORDER BY kind,sort,name COLLATE NOCASE'),
+    all(env.DB, "SELECT id,title,target,intent,state,created FROM voice_notes ORDER BY id DESC LIMIT 8").catch(() => [])
   ]);
   const up = {};
   for (const o of obs) {
@@ -267,7 +273,7 @@ async function hub(env) {
     brands: BRANDS, assets, tasks, todos, lists, ideas, renewals, enquiries, uptime: Object.values(up), connections,
     google: { configured: !!(gId(env) && gSec(env)), accounts: gaccts.map(a => ({ email: a.email, label: gLabel(a.email), updated: a.updated })) },
     secrets: { github: !!env.GITHUB_TOKEN, cloudflare: !!env.CLOUDFLARE_API_TOKEN, supabase: !!env.SUPABASE_ACCESS_TOKEN, companiesHouse: !!(env.COMPANIES_HOUSE_KEY && env.COMPANY_NUMBER), stripe: !!env.STRIPE_READ_KEY },
-    goat: goat.map(g => g.code), logins, at: now()
+    goat: goat.map(g => g.code), logins, links, voice, at: now()
   };
 }
 async function portalApi(r, env, u) {
@@ -303,8 +309,32 @@ async function portalApi(r, env, u) {
     return json({ ok: true });
   }
   if (p === '/api/todo') {
-    if (b.text) await run(env.DB, "INSERT INTO todos(text,cat,due,state,created,updated) VALUES(?,?,?,'open',?,?)", str(b.text, 300), str(b.cat || 'general', 40), str(b.due || '', 20), now(), now());
+    if (b.text) {
+      const list = Number.isInteger(b.list) ? await one(env.DB, 'SELECT id,cat FROM todo_lists WHERE id=?', b.list) : null;
+      const res = await run(env.DB, "INSERT INTO todos(text,cat,due,state,created,updated) VALUES(?,?,?,'open',?,?)", str(b.text, 300), str((list && list.cat) || b.cat || 'general', 40), str(b.due || '', 20), now(), now());
+      if (list) await run(env.DB, "INSERT OR REPLACE INTO todo_list_items(todo_id,list_id,fields,filed_by) VALUES(?,?,'{}','portal')", res.meta.last_row_id, list.id);
+    }
     else if (Number.isInteger(b.id) && ['open', 'done', 'ignored'].includes(b.state)) await run(env.DB, 'UPDATE todos SET state=?,updated=? WHERE id=?', b.state, now(), b.id);
+    else return json({ error: 'Bad request' }, 400);
+    return json({ ok: true });
+  }
+  if (p === '/api/list') {
+    if (b.name) { const c = /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : '#c0c4c8'; const m = await one(env.DB, 'SELECT COALESCE(MAX(sort),0)+1 AS n FROM todo_lists'); await run(env.DB, "INSERT INTO todo_lists(name,color,sort,cat,created,kind,columns,purpose) VALUES(?,?,?,NULL,?,'checklist','[]','')", str(b.name, 40), c, m.n, now()); }
+    else if (Number.isInteger(b.id) && b.remove) {
+      const n = await one(env.DB, "SELECT COUNT(*) AS c FROM todo_list_items i JOIN todos t ON t.id=i.todo_id WHERE i.list_id=? AND t.state='open'", b.id);
+      if (n.c) return json({ error: 'Tick off or remove the items on this list first.' }, 400);
+      await run(env.DB, 'DELETE FROM todo_lists WHERE id=?', b.id);
+    } else return json({ error: 'Bad request' }, 400);
+    return json({ ok: true });
+  }
+  if (p === '/api/link') {
+    const url = str(b.url || '', 400);
+    if (url && !/^https?:\/\/[^\s]+$/i.test(url)) return json({ error: 'Links must start with https://' }, 400);
+    const grp = BRANDS.some(x => x.id === b.grp) ? b.grp : '';
+    if (Number.isInteger(b.id) && b.remove) await run(env.DB, 'DELETE FROM web_links WHERE id=?', b.id);
+    else if (!str(b.name, 80)) return json({ error: 'Add a name.' }, 400);
+    else if (Number.isInteger(b.id)) await run(env.DB, 'UPDATE web_links SET name=?,url=?,login=?,grp=?,note=? WHERE id=?', str(b.name, 80), url, str(b.login || '', 120), grp, str(b.note || '', 300), b.id);
+    else if (['app', 'account', 'mailbox'].includes(b.kind)) await run(env.DB, 'INSERT INTO web_links(kind,name,url,login,grp,note,sort,created) VALUES(?,?,?,?,?,?,0,?)', b.kind, str(b.name, 80), url, str(b.login || '', 120), grp, str(b.note || '', 300), now());
     else return json({ error: 'Bad request' }, 400);
     return json({ ok: true });
   }
