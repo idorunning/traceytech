@@ -6,11 +6,9 @@ workers_dev = false
 
 rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = false }]
 
-routes = [
-  { pattern = "traceytech.co.uk", custom_domain = true },
-  { pattern = "www.traceytech.co.uk", custom_domain = true },
-  { pattern = "portal.traceytech.co.uk", custom_domain = true }
-]
+# Custom domains traceytech.co.uk, www.traceytech.co.uk and portal.traceytech.co.uk were attached once
+# (29 Nov 2026) and stay attached between deploys. They are not listed here because the deploy token
+# cannot read zone routes, which wrangler does when domains are listed on a redeploy.
 
 # Same database as the traceytech.app cockpit, so tasks, to-dos, uptime and Google connections are shared.
 [[d1_databases]]
@@ -31,6 +29,6 @@ d1_databases = [{ binding = "DB", database_name = "traceytech", database_id = "5
 triggers = { crons = [] }
 
 # Secrets (wrangler secret put NAME), all optional:
-#   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET  same values as traceytech-cockpit, so existing Google connections carry over
+#   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET  the portal's own client secret; tokens live in web_google_accts
 #   COMPANIES_HOUSE_KEY, COMPANY_NUMBER     Companies House deadlines
 #   STRIPE_READ_KEY                         restricted read-only Stripe key
