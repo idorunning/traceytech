@@ -106,7 +106,7 @@ button.card{width:100%;text-align:left;display:block}
 .row .t{display:flex;align-items:center;gap:10px;min-width:0}
 .row .t b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .s{color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row .e{display:flex;align-items:center;gap:6px;justify-content:flex-end;white-space:nowrap}
+.row .e{display:flex;align-items:center;gap:12px;justify-content:flex-end;white-space:nowrap}
 .rows.four .row{grid-template-columns:minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,.8fr) auto}
 .ext{color:var(--sub);font-size:13px;display:inline-flex;align-items:center;gap:4px}
 .ext:hover{color:var(--txt)}
@@ -311,6 +311,7 @@ const events=()=>(S.feed?.accounts||[]).flatMap(a=>(a.events||[]).map(e=>({...e,
 const uptimeFor=d=>(S.hub?.uptime||[]).find(x=>x.subject===d||x.subject==='www.'+d);
 const siteSt=u=>!u||!u.checks?'':(u.lastStatus>=200&&u.lastStatus<400)?'up':'down';
 const expiry=d=>(S.domains?.domains||[]).find(x=>x.domain===d)?.expires||null;
+const gsc=d=>(S.hub?.assets||[]).find(a=>a.kind==='Search Console'&&(a.name===d||a.name==='www.'+d));
 const links=k=>(S.hub?.links||[]).filter(l=>l.kind===k);
 function listOf(t){const L=S.hub.lists;if(t.list&&L.some(l=>l.id===t.list))return t.list;const m=L.find(l=>l.cat&&l.cat===t.cat);return (m||L[0]||{}).id;}
 function websites(){
@@ -448,9 +449,9 @@ V.websites=()=>{
   const H=S.hub,W=websites(),show=route().arg==='all';
   const groups=H.brands.map(b=>[b,W.filter(w=>w.g===b.id)]).filter(x=>x[1].length);
   const upN=W.filter(w=>siteSt(uptimeFor(w.d))==='up').length;
-  return page('Websites',`${upN} of ${W.length} answering on the last check. Renewal dates come from the public domain registry.`,`<a class="btn" href="#websites/${show?'':'all'}">${show?'Hide':'Show'} previews and Workers</a>`)+
+  return page('Websites',`${upN} of ${W.length} answering on the last check. Renewal dates come from the public domain registry.`,`<span class="e"><a class="btn" href="https://search.google.com/search-console" target="_blank" rel="noopener">Search Console ${ic('ext','')}</a><a class="btn" href="#websites/${show?'':'all'}">${show?'Hide':'Show'} previews and Workers</a></span>`)+
   groups.map(([b,list])=>`<h2 class="sec g-${b.id}"><i class="c"></i>${esc(b.name)}</h2><div class="rows four"><div class="row head"><span>Domain</span><span>Status</span><span>Renews</span><span></span></div>${list.map(w=>{const u=uptimeFor(w.d),st=siteSt(u),ex=expiry(w.d);
-    return `<div class="row"><span class="t"><b>${esc(w.d)}</b></span><span class="s">${st?`<span class="st ${st}">${st==='up'?'Up':'Down'}${u.lastMs!=null?' · '+Math.round(u.lastMs)+' ms':''}</span>`:'<span class="st">Not checked</span>'}</span><span class="s">${ex?fmtD(ex,{day:'numeric',month:'short',year:'numeric'}):''}</span><span class="e"><a class="ext" href="https://${esc(w.d)}" target="_blank" rel="noopener">Visit ${ic('ext','')}</a></span></div>`;}).join('')}</div>`+
+    return `<div class="row"><span class="t"><b>${esc(w.d)}</b></span><span class="s">${st?`<span class="st ${st}">${st==='up'?'Up':'Down'}${u.lastMs!=null?' · '+Math.round(u.lastMs)+' ms':''}</span>`:'<span class="st">Not checked</span>'}</span><span class="s">${ex?fmtD(ex,{day:'numeric',month:'short',year:'numeric'}):''}</span><span class="e">${gsc(w.d)&&safeUrl(gsc(w.d).url)?`<a class="ext" href="${esc(gsc(w.d).url)}" target="_blank" rel="noopener">Search Console ${ic('ext','')}</a>`:''}<a class="ext" href="https://${esc(w.d)}" target="_blank" rel="noopener">Visit ${ic('ext','')}</a></span></div>`;}).join('')}</div>`+
     (show?(()=>{const P=H.assets.filter(a=>a.grp===b.id&&(a.kind==='Pages project'||a.kind==='Worker'));return P.length?`<div class="rows gap-s">${P.map(a=>`<div class="row"><span class="t"><b>${esc(a.name)}</b></span><span class="s">${esc(a.kind)}</span><span class="e">${safeUrl(a.url)?`<a class="ext" href="${esc(a.url)}" target="_blank" rel="noopener">Open ${ic('ext','')}</a>`:''}</span></div>`).join('')}</div>`:'';})():'')).join('');
 };
 
