@@ -42,7 +42,11 @@ class WaReplies : NotificationListenerService() {
         }
     }
 
-    override fun onListenerConnected() { live = true }
+    override fun onListenerConnected() {
+        live = true
+        // chats that messaged before the app (re)started still have their Reply button
+        try { activeNotifications?.forEach { onNotificationPosted(it) } } catch (_: Exception) {}
+    }
     override fun onListenerDisconnected() { live = false }
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {

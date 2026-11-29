@@ -102,6 +102,23 @@ class FobService : Service() {
             set("Off", "The fob is not connected to this phone.", false)
         }
 
+        /** The pin as a paired (bonded) Bluetooth device, so Android can use it as a trusted device for Extend Unlock. */
+        @android.annotation.SuppressLint("MissingPermission")
+        fun paired(c: Context): Boolean {
+            val a = Prefs.of(c).getString(Prefs.FOB_ADDR, null) ?: return false
+            return try { c.getSystemService(android.bluetooth.BluetoothManager::class.java).adapter?.bondedDevices?.any { it.address == a } == true } catch (_: Exception) { false }
+        }
+        /** Starts pairing with the pin (Android shows a Pair prompt). Returns a reason when it can't. */
+        @android.annotation.SuppressLint("MissingPermission")
+        fun pair(c: Context): String? {
+            if (!hasPerms(c)) return "Allow Nearby devices first."
+            val a = Prefs.of(c).getString(Prefs.FOB_ADDR, null) ?: return "Connect the pin first: turn on Keep fob connected."
+            return try {
+                val d = c.getSystemService(android.bluetooth.BluetoothManager::class.java).adapter.getRemoteDevice(a)
+                if (d.bondState == BluetoothDevice.BOND_BONDED || d.createBond()) null else "Pairing didn't start. Make sure the pin is on and near the phone."
+            } catch (_: Exception) { "Pairing didn't start. Make sure the pin is on and near the phone." }
+        }
+
         fun forget(c: Context) {
             Prefs.of(c).edit().remove(Prefs.FOB_ADDR).apply()
             if (running) { stop(c); start(c) }
@@ -473,7 +490,25 @@ class FobService : Service() {
 
     // ---- the fob's screen (firmware 0.5.2+; older firmware ignores these) ----
 
-    private fun ascii(t: String) = t.map { if (it == '\n' || it.code in 32..126) it else when (it) { '‘', '’' -> '\''; '“', '”' -> '"'; '–', '—' -> '-'; '…' -> '.'; else -> '?' } }.joinToString("")
+    /** The fob's font is plain ASCII: accents are dropped from letters, and emoji and other symbols are left out (not shown as ??). */
+    private fun ascii(t: String): String {
+        val n = java.text.Normalizer.normalize(t, java.text.Normalizer.Form.NFD)
+        val sb = StringBuilder()
+        var i = 0
+        while (i < n.length) {
+            val cp = n.codePointAt(i); i += Character.charCount(cp)
+            when {
+                cp == '\n'.code || cp in 32..126 -> sb.appendCodePoint(cp)
+                cp == 0x2018 || cp == 0x2019 -> sb.append('\'')
+                cp == 0x201C || cp == 0x201D -> sb.append('"')
+                cp == 0x2013 || cp == 0x2014 -> sb.append('-')
+                cp == 0x2026 -> sb.append("...")
+                cp == 0xA0 -> sb.append(' ')
+                else -> {}
+            }
+        }
+        return sb.toString().replace(Regex(" {2,}"), " ").replace(Regex(" +\n"), "\n").trim()
+    }
     private fun fobText(head: String, line: String) {
         val b = ascii(head.trim() + if (line.isNotBlank()) "\n" + line.trim() else "").toByteArray(Charsets.US_ASCII).let { it.copyOf(minOf(it.size, 180)) }
         if (b.isEmpty()) return

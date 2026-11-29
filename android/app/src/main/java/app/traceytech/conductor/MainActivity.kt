@@ -477,6 +477,24 @@ class MainActivity : ComponentActivity() {
         if (need.isNotEmpty()) permLauncher.launch(need.toTypedArray())
     }
 
+    /**
+     * Send with the phone locked: pair the pin, then Nathan adds it under Extend Unlock > Trusted devices.
+     * While the pin is connected the phone counts as unlocked, so WaSender can wake it, send and lock it again.
+     */
+    private fun trustPin() {
+        if (!FobService.paired(this)) {
+            val why = FobService.pair(this)
+            android.widget.Toast.makeText(this, why ?: "Tap Pair on the next prompt, then tap this button again.", android.widget.Toast.LENGTH_LONG).show()
+            return
+        }
+        AlertDialog.Builder(this)
+            .setTitle("Last step")
+            .setMessage("1. Tap Open.\n2. Tap More security & privacy, then Extend Unlock (enter your PIN).\n3. Tap Trusted devices, then Add trusted device.\n4. Pick M5StickS3-Mic, then Yes, add.\n\nWhile the pin is near the phone and connected, pin messages send with the phone locked.")
+            .setPositiveButton("Open") { _, _ -> try { startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS)) } catch (_: ActivityNotFoundException) { startActivity(Intent(Settings.ACTION_SETTINGS)) } }
+            .setNegativeButton("Not now", null)
+            .show()
+    }
+
     /** Called from the Settings page. */
     fun askPermission(what: String) {
         when (what) {
@@ -485,6 +503,7 @@ class MainActivity : ComponentActivity() {
             "location" -> if (!has(Manifest.permission.ACCESS_FINE_LOCATION)) permLauncher.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)) else appSettings()
             "whatsapp" -> startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
             "walocked" -> startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
+            "trusted" -> trustPin()
             "contacts" -> if (!has(Manifest.permission.READ_CONTACTS)) permLauncher.launch(arrayOf(Manifest.permission.READ_CONTACTS)) else appSettings()
             "alarms" -> startActivity(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")))
             "battery" -> startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))

@@ -87,6 +87,7 @@ class Bridge(private val a: MainActivity) {
                 .put("contacts", a.has(Manifest.permission.READ_CONTACTS))
                 .put("whatsapp", WaSender.on())
                 .put("walocked", WaReplies.allowed(a))
+                .put("trusted", if (FobService.paired(a)) "open" else false)
                 .put("alarms", am.canScheduleExactAlarms())
                 .put("battery", pm.isIgnoringBatteryOptimizations(a.packageName)))
             .put("fob", JSONObject()

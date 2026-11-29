@@ -13,6 +13,8 @@ class WakeActivity : Activity() {
     override fun onCreate(s: Bundle?) {
         super.onCreate(s)
         setShowWhenLocked(true); setTurnScreenOn(true)
+        // never leave the pin on "Sending": if Android doesn't answer in 8 s, say the phone needs unlocking
+        android.os.Handler(mainLooper).postDelayed({ done(false) }, 8000)
         val km = getSystemService(KeyguardManager::class.java)
         if (!km.isKeyguardLocked) { done(true); return }
         km.requestDismissKeyguard(this, object : KeyguardManager.KeyguardDismissCallback() {
@@ -21,8 +23,11 @@ class WakeActivity : Activity() {
             override fun onDismissError() = done(false)
         })
     }
+    private var ended = false
     private fun done(ok: Boolean) {
-        if (isFinishing) return
+        if (ended) return
+        ended = true
+        if (isFinishing) { WaSender.instance?.afterWake(ok); return }
         finish(); overridePendingTransition(0, 0)
         WaSender.instance?.afterWake(ok)
     }

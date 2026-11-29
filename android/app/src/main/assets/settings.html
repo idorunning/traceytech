@@ -48,7 +48,8 @@ const PERMS=[['notifications','Notifications','Reminders, calendar, voice notes 
   ['location','Location','Nearby places and routes on the Home screen'],
   ['contacts','Contacts','Say "message Sam…" to the pin and WhatsApp opens with it typed. Read on the phone only.'],
   ['whatsapp','WhatsApp auto-send','Pin messages send with no tap. Opens Accessibility: tap Installed apps (or Downloaded apps), then Conductor IO: WhatsApp auto-send, then turn it on.'],
-  ['walocked','WhatsApp while locked','Lets the pin reply to a chat that messaged you recently, even with the phone locked. Opens Notification access: turn on Conductor IO.']];
+  ['walocked','WhatsApp while locked','Lets the pin reply to a chat that messaged you recently, even with the phone locked. Opens Notification access: turn on Conductor IO.'],
+  ['trusted','Send with the phone locked','Makes the pin a trusted device, so pin messages to anyone send while the phone stays locked in your pocket. Tap Set up and follow the steps.']];
 const LENS_INFO=[['schedule','Schedule','Your shift, today and tomorrow. Online meetings get a Join button.'],
   ['replies','Replies','Invites waiting for yes, maybe or no.'],
   ['lists','Lists','The top to-dos that are due or overdue. Empty lists stay hidden.'],
@@ -121,7 +122,7 @@ function render(){
     <div class="btns"><button class="pill" id="syncNow">Update now</button></div>
   </section>
   <section class="card"><h2>Permissions</h2>
-    ${PERMS.map(([k,t,d])=>`<div class="line"><div class="l">${t}<div class="s">${d}</div></div>${s.perm[k]?'<span class="state ok">On</span>':`<button class="pill" data-perm="${k}">Allow</button>`}</div>`).join('')}
+    ${PERMS.map(([k,t,d])=>`<div class="line"><div class="l">${t}<div class="s">${d}</div></div>${s.perm[k]===true?'<span class="state ok">On</span>':`<button class="pill" data-perm="${k}">${k==='trusted'?(s.perm[k]?'Next step':'Set up'):'Allow'}</button>`}</div>`).join('')}
   </section>
   <section class="card"><h2>Account</h2>
     <div class="line"><div class="l">TraceyTech<div class="s">${s.signedIn?'Signed in':'Not signed in. Sign in on the Home tab.'}</div></div>${s.signedIn?'<button class="pill danger" id="signOut">Sign out</button>':'<button class="pill" data-tab="home">Sign in</button>'}</div>
