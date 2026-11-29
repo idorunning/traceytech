@@ -13,6 +13,7 @@ const PRIVATE = { ...BASE, 'Cache-Control': 'no-store', 'X-Frame-Options': 'DENY
 const json = (d, status = 200, h = PRIVATE) => new Response(JSON.stringify(d), { status, headers: { ...h, 'Content-Type': 'application/json' } });
 const now = () => new Date().toISOString();
 const nonce = () => crypto.randomUUID().replace(/-/g, '');
+const all_ = (db, q, ...p) => all(db, q, ...p);
 const all = async (db, q, ...p) => (await db.prepare(q).bind(...p).all()).results || [];
 const one = (db, q, ...p) => db.prepare(q).bind(...p).first();
 const run = (db, q, ...p) => db.prepare(q).bind(...p).run();
@@ -45,6 +46,8 @@ const OWN_SITES = ['www.traceytech.co.uk', 'super-sites.co.uk', 'traceytech.app'
 /* ---------- sign-in: Supabase password + authenticator (aal2), same account as traceytech.app ---------- */
 const SB_URL = 'https://ddsxbwassbwpfqwmycao.supabase.co', SB_KEY = 'sb_publishable_x9j77jUOhnUqvMcG3BnhUw_fcbf0BTM', OWNER = '34153387-573e-43bd-9061-9de0a15ccaff';
 const AT = '__Host-ttp_at', RT = '__Host-ttp_rt', RT_HOURS = 12;
+/* the TraceyTech Android app locks itself with the fingerprint, so its sign-in lasts 30 days instead of 12 hours */
+const rtSecs = r => /ConductorIO\//.test(r.headers.get('User-Agent') || '') ? 30 * 86400 : RT_HOURS * 3600;
 const seen = new Map();
 function cookies(r) { const o = {}; for (const p of (r.headers.get('Cookie') || '').split(';')) { const i = p.indexOf('='); if (i > 0) o[p.slice(0, i).trim()] = decodeURIComponent(p.slice(i + 1).trim()); } return o; }
 function claims(t) { try { return JSON.parse(new TextDecoder().decode(unb64u(t.split('.')[1]))); } catch { return null; } }
@@ -68,7 +71,7 @@ async function session(r) {
   const c = cookies(r);
   if (await checkToken(c[AT])) return { token: c[AT], set: [] };
   const s = await refreshSession(c[RT]); if (!s) return null;
-  return { token: s.access_token, set: [cookie(AT, s.access_token, Math.max(60, s.expires_in || 3600)), cookie(RT, s.refresh_token, RT_HOURS * 3600)] };
+  return { token: s.access_token, set: [cookie(AT, s.access_token, Math.max(60, s.expires_in || 3600)), cookie(RT, s.refresh_token, rtSecs(r))] };
 }
 function withCookies(res, set) { if (!set || !set.length) return res; const h = new Headers(res.headers); for (const c of set) h.append('Set-Cookie', c); return new Response(res.body, { status: res.status, headers: h }); }
 const sameOrigin = (r, u) => r.headers.get('Origin') === u.origin && r.headers.get('Sec-Fetch-Site') !== 'cross-site';
@@ -85,7 +88,7 @@ async function authRoutes(r, env, u) {
     if (!c || typeof f.refresh_token !== 'string') return json({ error: 'Sign-in was not completed with your authenticator code.' }, 401);
     await signins(env); await run(env.DB, 'INSERT INTO web_signins(at,country,agent) VALUES(?,?,?)', now(), String(r.cf?.country || ''), str(r.headers.get('User-Agent') || '', 160));
     await run(env.DB, 'DELETE FROM web_signins WHERE id NOT IN (SELECT id FROM web_signins ORDER BY id DESC LIMIT 50)');
-    return withCookies(json({ ok: true }), [cookie(AT, f.access_token, Math.max(60, c.exp - Math.floor(Date.now() / 1000))), cookie(RT, f.refresh_token, RT_HOURS * 3600)]);
+    return withCookies(json({ ok: true }), [cookie(AT, f.access_token, Math.max(60, c.exp - Math.floor(Date.now() / 1000))), cookie(RT, f.refresh_token, rtSecs(r))]);
   }
   if (u.pathname === '/auth/logout' && r.method === 'POST') {
     if (!sameOrigin(r, u)) return json({ error: 'Request origin could not be verified.' }, 403);
@@ -240,13 +243,28 @@ async function portalTables(env) {
     env.DB.prepare('CREATE TABLE IF NOT EXISTS todo_lists(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL,color TEXT,sort INTEGER DEFAULT 0,cat TEXT,created TEXT,kind TEXT,columns TEXT,purpose TEXT)'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS todo_list_items(todo_id INTEGER PRIMARY KEY,list_id INTEGER NOT NULL,fields TEXT,filed_by TEXT)'),
     /* apps, accounts (where to sign in and with which login; never passwords) and mailboxes */
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS web_projects(id TEXT PRIMARY KEY,name TEXT NOT NULL,email TEXT,domains TEXT,color TEXT,sort INTEGER DEFAULT 0,hidden INTEGER DEFAULT 0)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS web_log(id INTEGER PRIMARY KEY AUTOINCREMENT,at TEXT NOT NULL,text TEXT NOT NULL,cat TEXT,created TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS web_plans(id INTEGER PRIMARY KEY AUTOINCREMENT,title TEXT NOT NULL,start TEXT NOT NULL,end TEXT,note TEXT,created TEXT)'),
+    env.DB.prepare('CREATE TABLE IF NOT EXISTS web_hidden(kind TEXT NOT NULL,key TEXT NOT NULL,PRIMARY KEY(kind,key))'),
     env.DB.prepare('CREATE TABLE IF NOT EXISTS web_links(id INTEGER PRIMARY KEY AUTOINCREMENT,kind TEXT NOT NULL,name TEXT NOT NULL,url TEXT,login TEXT,grp TEXT,note TEXT,sort INTEGER DEFAULT 0,created TEXT)')
   ]);
 }
+const PCOLORS = ['#dee2e6', '#748ffc', '#3bc9db', '#ff922b', '#b197fc', '#f06595', '#94d82d', '#fcc419', '#e599f7', '#63e6be', '#ffa8a8', '#a5d8ff'];
+/* projects live in D1 so they can be added and removed; the first run copies the starting list in */
+async function projects(env, all = false) {
+  let rows = await all_(env.DB, 'SELECT id,name,email,domains,color,hidden FROM web_projects ORDER BY sort,name');
+  if (!rows.length) {
+    await env.DB.batch(BRANDS.map((b, i) => env.DB.prepare('INSERT OR IGNORE INTO web_projects(id,name,email,domains,color,sort,hidden) VALUES(?,?,?,?,?,?,0)').bind(b.id, b.name, b.email, JSON.stringify(b.domains), PCOLORS[i % PCOLORS.length], i)));
+    rows = await all_(env.DB, 'SELECT id,name,email,domains,color,hidden FROM web_projects ORDER BY sort,name');
+  }
+  return rows.filter(p => all || !p.hidden).map(p => ({ id: p.id, name: p.name, email: p.email || '', color: p.color || '#c0c4c8', hidden: !!p.hidden, domains: (() => { try { return JSON.parse(p.domains || '[]'); } catch { return []; } })() }));
+}
+const domainList = v => [...new Set(String(v || '').toLowerCase().split(/[\s,]+/).map(d => d.replace(/^https?:\/\//, '').replace(/\/.*$/, '').replace(/^www\./, '')).filter(d => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d)))].slice(0, 20);
 async function hub(env) {
   await portalTables(env); await gTables(env); await signins(env);
   const since = new Date(Date.now() - 864e5).toISOString();
-  const [assets, tasks, todos, lists, ideas, renewals, enquiries, obs, rep, gaccts, logins, goat, links, voice] = await Promise.all([
+  const [assets, tasks, todos, lists, ideas, renewals, enquiries, obs, rep, gaccts, logins, goat, links, voice, brands, log, plans, hidden, doneTodos] = await Promise.all([
     all(env.DB, 'SELECT kind,name,status,url,grp FROM assets ORDER BY grp,kind,name'),
     all(env.DB, "SELECT id,title,priority,grp,detail,done FROM tasks ORDER BY done,CASE priority WHEN 'High' THEN 1 WHEN 'Medium' THEN 2 ELSE 3 END,id"),
     all(env.DB, "SELECT t.id,t.text,t.cat,t.due,t.state,t.created,i.list_id AS list FROM todos t LEFT JOIN todo_list_items i ON i.todo_id=t.id WHERE t.state='open' OR (t.state='done' AND t.updated>?) ORDER BY t.state DESC, COALESCE(NULLIF(t.due,''),'9999'), t.id DESC LIMIT 400", since),
@@ -260,7 +278,12 @@ async function hub(env) {
     all(env.DB, 'SELECT at,country FROM web_signins ORDER BY id DESC LIMIT 5'),
     all(env.DB, 'SELECT code FROM goat_sites ORDER BY code').catch(() => []),
     all(env.DB, 'SELECT id,kind,name,url,login,grp,note FROM web_links ORDER BY kind,sort,name COLLATE NOCASE'),
-    all(env.DB, "SELECT id,title,target,intent,state,created FROM voice_notes ORDER BY id DESC LIMIT 8").catch(() => [])
+    all(env.DB, "SELECT id,title,summary,target,intent,state,created FROM voice_notes ORDER BY id DESC LIMIT 100").catch(() => []),
+    projects(env),
+    all(env.DB, 'SELECT id,at,text,cat FROM web_log ORDER BY at DESC,id DESC LIMIT 500'),
+    all(env.DB, 'SELECT id,title,start,end,note FROM web_plans ORDER BY start'),
+    all(env.DB, 'SELECT kind,key FROM web_hidden'),
+    all(env.DB, "SELECT id,text,updated FROM todos WHERE state='done' ORDER BY updated DESC LIMIT 150")
   ]);
   const up = {};
   for (const o of obs) {
@@ -270,7 +293,7 @@ async function hub(env) {
   }
   let connections = null; try { connections = { ...JSON.parse(rep.content), updated: rep.updated }; } catch { }
   return {
-    brands: BRANDS, assets, tasks, todos, lists, ideas, renewals, enquiries, uptime: Object.values(up), connections,
+    brands, log, plans, hidden, doneTodos, assets, tasks, todos, lists, ideas, renewals, enquiries, uptime: Object.values(up), connections,
     google: { configured: !!(gId(env) && gSec(env)), accounts: gaccts.map(a => ({ email: a.email, label: gLabel(a.email), updated: a.updated })) },
     secrets: { github: !!env.GITHUB_TOKEN, cloudflare: !!env.CLOUDFLARE_API_TOKEN, supabase: !!env.SUPABASE_ACCESS_TOKEN, companiesHouse: !!(env.COMPANIES_HOUSE_KEY && env.COMPANY_NUMBER), stripe: !!env.STRIPE_READ_KEY },
     goat: goat.map(g => g.code), logins, links, voice, at: now()
@@ -302,8 +325,10 @@ async function portalApi(r, env, u) {
   }
   if (r.method !== 'POST') return json({ error: 'Not found' }, 404);
   const b = await body(r); await portalTables(env);
+  const P = await projects(env, true), isProject = g => P.some(x => x.id === g);
   if (p === '/api/task') {
-    if (b.title) { const t = str(b.title, 200); const pr = ['High', 'Medium', 'Low'].includes(b.priority) ? b.priority : 'Medium'; const g = BRANDS.some(x => x.id === b.grp) ? b.grp : 'traceytech'; const m = await one(env.DB, 'SELECT COALESCE(MAX(id),0)+1 AS n FROM tasks'); await run(env.DB, 'INSERT INTO tasks(id,title,priority,grp,detail,done) VALUES(?,?,?,?,?,0)', m.n, t, pr, g, str(b.detail || '', 700)); }
+    if (b.title) { const t = str(b.title, 200); const pr = ['High', 'Medium', 'Low'].includes(b.priority) ? b.priority : 'Medium'; const g = isProject(b.grp) ? b.grp : ''; const m = await one(env.DB, 'SELECT COALESCE(MAX(id),0)+1 AS n FROM tasks'); await run(env.DB, 'INSERT INTO tasks(id,title,priority,grp,detail,done) VALUES(?,?,?,?,?,0)', m.n, t, pr, g, str(b.detail || '', 700)); }
+    else if (Number.isInteger(b.id) && b.remove) await run(env.DB, 'DELETE FROM tasks WHERE id=?', b.id);
     else if (Number.isInteger(b.id)) await run(env.DB, 'UPDATE tasks SET done=? WHERE id=?', b.done ? 1 : 0, b.id);
     else return json({ error: 'Bad request' }, 400);
     return json({ ok: true });
@@ -330,12 +355,48 @@ async function portalApi(r, env, u) {
   if (p === '/api/link') {
     const url = str(b.url || '', 400);
     if (url && !/^https?:\/\/[^\s]+$/i.test(url)) return json({ error: 'Links must start with https://' }, 400);
-    const grp = BRANDS.some(x => x.id === b.grp) ? b.grp : '';
+    const grp = isProject(b.grp) ? b.grp : '';
     if (Number.isInteger(b.id) && b.remove) await run(env.DB, 'DELETE FROM web_links WHERE id=?', b.id);
     else if (!str(b.name, 80)) return json({ error: 'Add a name.' }, 400);
     else if (Number.isInteger(b.id)) await run(env.DB, 'UPDATE web_links SET name=?,url=?,login=?,grp=?,note=? WHERE id=?', str(b.name, 80), url, str(b.login || '', 120), grp, str(b.note || '', 300), b.id);
     else if (['app', 'account', 'mailbox'].includes(b.kind)) await run(env.DB, 'INSERT INTO web_links(kind,name,url,login,grp,note,sort,created) VALUES(?,?,?,?,?,?,0,?)', b.kind, str(b.name, 80), url, str(b.login || '', 120), grp, str(b.note || '', 300), now());
     else return json({ error: 'Bad request' }, 400);
+    return json({ ok: true });
+  }
+  if (p === '/api/project') {
+    const fields = () => [str(b.name, 60), str(b.email || '', 120), JSON.stringify(domainList(b.domains)), /^#[0-9a-f]{6}$/i.test(b.color || '') ? b.color : PCOLORS[P.length % PCOLORS.length]];
+    if (typeof b.id === 'string' && b.remove) await run(env.DB, 'UPDATE web_projects SET hidden=1 WHERE id=?', b.id);
+    else if (!str(b.name, 60)) return json({ error: 'Add a name.' }, 400);
+    else if (typeof b.id === 'string' && isProject(b.id)) { const [n, e, d, c] = fields(); await run(env.DB, 'UPDATE web_projects SET name=?,email=?,domains=?,color=?,hidden=0 WHERE id=?', n, e, d, c, b.id); }
+    else {
+      const [n, e, d, c] = fields(); let id = n.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24) || 'project';
+      while (P.some(x => x.id === id)) id += '-2';
+      const m = await one(env.DB, 'SELECT COALESCE(MAX(sort),0)+1 AS n FROM web_projects');
+      await run(env.DB, 'INSERT INTO web_projects(id,name,email,domains,color,sort,hidden) VALUES(?,?,?,?,?,?,0)', id, n, e, d, c, m.n);
+    }
+    return json({ ok: true });
+  }
+  if (p === '/api/log') {
+    const at = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/.test(b.at || '') ? b.at : now().slice(0, 16);
+    if (b.text) await run(env.DB, 'INSERT INTO web_log(at,text,cat,created) VALUES(?,?,?,?)', at, str(b.text, 2000), str(b.cat || '', 30), now());
+    else if (Number.isInteger(b.id) && b.remove) await run(env.DB, 'DELETE FROM web_log WHERE id=?', b.id);
+    else return json({ error: 'Bad request' }, 400);
+    return json({ ok: true });
+  }
+  if (p === '/api/voice-note') {
+    if (Number.isInteger(b.id) && b.remove) { await run(env.DB, 'DELETE FROM voice_notes WHERE id=?', b.id); return json({ ok: true }); }
+    return json({ error: 'Bad request' }, 400);
+  }
+  if (p === '/api/plan') {
+    if (b.title) { if (!/^\d{4}-\d{2}-\d{2}$/.test(b.start || '') || (b.end && !/^\d{4}-\d{2}-\d{2}$/.test(b.end))) return json({ error: 'Add a start date.' }, 400); await run(env.DB, 'INSERT INTO web_plans(title,start,end,note,created) VALUES(?,?,?,?,?)', str(b.title, 120), b.start, b.end || '', str(b.note || '', 300), now()); }
+    else if (Number.isInteger(b.id) && b.remove) await run(env.DB, 'DELETE FROM web_plans WHERE id=?', b.id);
+    else return json({ error: 'Bad request' }, 400);
+    return json({ ok: true });
+  }
+  if (p === '/api/hide') {
+    if (!['website'].includes(b.kind) || !str(b.key, 200)) return json({ error: 'Bad request' }, 400);
+    if (b.show) await run(env.DB, 'DELETE FROM web_hidden WHERE kind=? AND key=?', b.kind, str(b.key, 200));
+    else await run(env.DB, 'INSERT OR IGNORE INTO web_hidden(kind,key) VALUES(?,?)', b.kind, str(b.key, 200));
     return json({ ok: true });
   }
   if (p === '/api/idea') {
@@ -397,7 +458,7 @@ async function publicSite(r, env, u) {
   if (u.pathname === '/privacy') return page(PRIVACY, SITE_CSP, cache);
   if (u.pathname === '/robots.txt') return new Response('User-agent: *\nAllow: /\nSitemap: https://www.traceytech.co.uk/sitemap.xml\n', { headers: { ...cache, 'Content-Type': 'text/plain' } });
   if (u.pathname === '/sitemap.xml') return new Response('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://www.traceytech.co.uk/</loc></url><url><loc>https://www.traceytech.co.uk/privacy</loc></url></urlset>', { headers: { ...cache, 'Content-Type': 'application/xml' } });
-  if (u.pathname === '/.well-known/security.txt') return new Response('Contact: mailto:nathan@traceytech.co.uk\nExpires: 2027-11-29T00:00:00Z\nPreferred-Languages: en\nCanonical: https://www.traceytech.co.uk/.well-known/security.txt\n', { headers: { ...cache, 'Content-Type': 'text/plain' } });
+  if (u.pathname === '/.well-known/security.txt') return new Response('Contact: mailto:admin@traceytech.co.uk\nExpires: 2027-11-29T00:00:00Z\nPreferred-Languages: en\nCanonical: https://www.traceytech.co.uk/.well-known/security.txt\n', { headers: { ...cache, 'Content-Type': 'text/plain' } });
   return new Response('Not found', { status: 404, headers: BASE });
 }
 

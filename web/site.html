@@ -45,6 +45,10 @@ a{color:inherit}
 .nav a:hover{color:var(--white)}
 .staff{font-family:var(--m);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;padding:9px 15px;border-radius:999px;
   background:rgba(245,245,244,.06);box-shadow:inset 0 0 0 1px var(--line2);color:var(--white)!important}
+.staff{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:max(16px,env(safe-area-inset-bottom,0px));z-index:40;background:rgba(14,14,16,.82);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);text-decoration:none}
+.mailto a{font-size:clamp(22px,3vw,34px);font-weight:300;letter-spacing:-.02em;color:var(--white);text-decoration:none;border-bottom:1px solid var(--line2)}
+.mailto a:hover{border-color:var(--white)}
+.mailto p{color:var(--mist);margin-top:14px}
 .staff:hover{background:rgba(245,245,244,.12)}
 @media (max-width:820px){.nav .hide-s{display:none}}
 
@@ -149,9 +153,7 @@ footer a:hover{color:var(--white)}
     <nav class="nav" aria-label="Main">
       <a class="hide-s" href="#services">Services</a>
       <a class="hide-s" href="#approach">Approach</a>
-      <a class="hide-s" href="#work">Work</a>
       <a class="hide-s" href="#contact">Contact</a>
-      <a class="staff" href="https://portal.traceytech.co.uk/" rel="nofollow">Staff login</a>
     </nav>
   </div>
 </header>
@@ -165,8 +167,8 @@ footer a:hover{color:var(--white)}
     <h1>Software built for <em>sensitive data</em>.</h1>
     <p class="lede">TraceyTech designs and builds financial software, bespoke apps and websites, and puts AI to work safely, with personal data handled properly from the first line of code.</p>
     <div class="ctas">
-      <a class="btn pri" href="#contact">Start a project</a>
-      <a class="btn sec" href="#services">What we do</a>
+      <a class="btn pri" href="#services">What we do</a>
+      <a class="btn sec" href="#contact">Contact</a>
     </div>
   </div>
   <div class="scroll-hint" aria-hidden="true">Scroll</div>
@@ -179,7 +181,7 @@ footer a:hover{color:var(--white)}
       <p>One team for design, build and upkeep, so the person who understands your data is the person writing the software.</p>
     </div>
     <div class="grid">
-      <article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/></svg></div><h3>Financial software</h3><p>Ledgers, case management and reporting tools for brokers and finance teams, built to audit and regulatory standards.</p></article>
+      <article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 19V9m5 10V5m5 14v-7m5 7V8"/></svg></div><h3>Financial software</h3><p>Ledgers, case management and reporting tools for finance teams, built to audit and regulatory standards.</p></article>
       <article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></svg></div><h3>Bespoke apps</h3><p>Android and web apps shaped around how your people actually work, from field tools to customer portals.</p></article>
       <article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.6 5.6l2.1 2.1m8.6 8.6 2.1 2.1m0-12.8-2.1 2.1m-8.6 8.6-2.1 2.1"/></svg></div><h3>AI implementation</h3><p>Practical AI that saves time, with clear limits on what data it sees, human review where it matters, and costs you can predict.</p></article>
       <article class="card reveal"><div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v10H4zM8 19h8M12 15v4"/></svg></div><h3>Software design</h3><p>Architecture, data models and interface design worked out before build, so the system holds up as you grow.</p></article>
@@ -206,47 +208,17 @@ footer a:hover{color:var(--white)}
   </div>
 </section>
 
-<section id="work" style="padding-top:20px">
-  <div class="wrap">
-    <div class="sec-h reveal">
-      <div><div class="eyebrow">Work</div><h2>Products and platforms we run.</h2></div>
-      <p>TraceyTech builds and operates its own products alongside client work, across policing, finance and the web.</p>
-    </div>
-    <div class="work">
-      <a class="card reveal" href="https://thinkingaboutpolicing.org/" rel="noopener"><span class="tag">Publishing</span><h3>Thinking About Policing</h3><p>An independent platform for evidence-based policing articles, research and practitioner resources.</p><span class="go">thinkingaboutpolicing.org ↗</span></a>
-      <a class="card reveal" href="https://id-ebp.org/" rel="noopener"><span class="tag">Directory</span><h3>ID-EBP</h3><p>An international directory connecting evidence-based policing societies, researchers and practitioners.</p><span class="go">id-ebp.org ↗</span></a>
-      <a class="card reveal" href="https://aibrokersolutions.co.uk/" rel="noopener"><span class="tag">Financial software</span><h3>AiBrokerSolutions and Broker Ledger</h3><p>Software for mortgage and protection brokers, built around compliant record keeping.</p><span class="go">aibrokersolutions.co.uk ↗</span></a>
-      <a class="card reveal" href="https://super-sites.co.uk/" rel="noopener"><span class="tag">Web</span><h3>Super Sites</h3><p>Websites for small businesses, with reusable features and ongoing care.</p><span class="go">super-sites.co.uk ↗</span></a>
-    </div>
-  </div>
-</section>
-
-<div class="wrap"><div class="rule"></div></div>
 
 <section id="contact">
   <div class="wrap contact">
     <div class="reveal">
       <div class="eyebrow">Contact</div>
-      <h2>Tell us what you are building.</h2>
-      <p class="sec-sub" style="color:var(--mist);max-width:40ch;margin-top:18px">A short description is enough. We reply within two working days, and your message is used only to answer you.</p>
+      <h2>Get in touch.</h2>
     </div>
-    <form id="cf" class="reveal" novalidate>
-      <div class="row2">
-        <label>Name<input name="name" autocomplete="name" required maxlength="120"></label>
-        <label>Email<input name="email" type="email" autocomplete="email" required maxlength="200"></label>
-      </div>
-      <label>Organisation (optional)<input name="org" autocomplete="organization" maxlength="160"></label>
-      <label>What do you need?
-        <select name="topic">
-          <option>Financial software</option><option>Bespoke app</option><option>AI implementation</option><option>Software design</option><option>Website or maintenance</option><option>Data and privacy compliance</option><option>Something else</option>
-        </select>
-      </label>
-      <label>Message<textarea name="message" required maxlength="4000"></textarea></label>
-      <div class="hp" aria-hidden="true"><label>Leave this empty<input name="website" tabindex="-1" autocomplete="off"></label></div>
-      <p class="note">By sending this you agree we may use these details to reply. See our <a href="/privacy">privacy notice</a>.</p>
-      <button class="btn pri" type="submit" id="cf-b">Send message</button>
-      <div class="msg" id="cf-m" role="status" aria-live="polite"></div>
-    </form>
+    <div class="reveal mailto">
+      <a href="mailto:admin@traceytech.co.uk">admin@traceytech.co.uk</a>
+      <p>We reply within two working days.</p>
+    </div>
   </div>
 </section>
 </main>
@@ -254,9 +226,10 @@ footer a:hover{color:var(--white)}
 <footer>
   <div class="wrap">
     <div>© <span id="yr">2026</span> TraceyTech. All rights reserved.</div>
-    <nav aria-label="Footer"><a href="/privacy">Privacy and cookies</a><a href="#contact">Contact</a><a href="https://portal.traceytech.co.uk/" rel="nofollow">Staff login</a></nav>
+    <nav aria-label="Footer"><a href="/privacy">Privacy and cookies</a><a href="#contact">Contact</a></nav>
   </div>
 </footer>
+<a class="staff" href="https://portal.traceytech.co.uk/" rel="nofollow">Staff login</a>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" nonce="NONCE_PLACEHOLDER"></script>
 <script nonce="NONCE_PLACEHOLDER">
@@ -275,19 +248,6 @@ document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
 /* light follows the pointer across cards */
 document.querySelectorAll('.card').forEach(el=>el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();el.style.setProperty('--mx',((e.clientX-r.left)/r.width*100)+'%');el.style.setProperty('--my',((e.clientY-r.top)/r.height*100)+'%');},{passive:true}));
 
-/* contact form */
-const f=$('cf'),m=$('cf-m'),b=$('cf-b');
-f.addEventListener('submit',async e=>{
-  e.preventDefault();m.className='msg';m.textContent='';
-  const d=Object.fromEntries(new FormData(f));
-  if(!d.name.trim()||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email.trim())||d.message.trim().length<10){m.className='msg bad';m.textContent='Please add your name, a valid email and a short message.';return;}
-  b.disabled=true;b.textContent='Sending…';
-  try{const r=await fetch('/api/contact',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});const j=await r.json().catch(()=>({}));
-    if(!r.ok)throw Error(j.error||'Your message did not send. Please try again.');
-    f.reset();m.className='msg ok';m.textContent='Thank you. Your message has arrived and we will reply soon.';
-  }catch(x){m.className='msg bad';m.textContent=x.message;}
-  b.disabled=false;b.textContent='Send message';
-});
 
 /* hero: a network of nodes orbiting like a solar system, with depth of field */
 try{
