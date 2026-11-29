@@ -1,0 +1,47 @@
+# Builds the TraceyTech Android app (android/, package app.traceytech.conductor) and keeps the AAB as a run artifact.
+# Signed with the NoteAI upload key when these repository secrets exist (this repo is public: the key never goes in the code):
+#   ANDROID_UPLOAD_KEY_B64     the NoteAi-upload.p12 file, base64-encoded
+#   ANDROID_KEYSTORE_PASSWORD  its store password
+#   ANDROID_KEY_PASSWORD       the key password (alias noteai-upload)
+# Without them it builds an unsigned AAB, which shows the code compiles but can't go to Play.
+name: Android app
+on:
+  workflow_dispatch:
+  push:
+    paths: ['android/**', '.github/workflows/android.yml']
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      KEY_B64: ${{ secrets.ANDROID_UPLOAD_KEY_B64 }}
+      STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      # Play only accepts updates signed by this upload key
+      SIGNER_SHA256: 7f58489d9d8bc28e6ef66354541bb84fe5939e699ca8514f2e37e85ec0d309a6
+    defaults:
+      run: { working-directory: android }
+    steps:
+      - uses: actions/checkout@v4
+      # The hosted runner already has the Android SDK (ANDROID_HOME); Gradle fetches platform 36 itself
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - name: Upload key
+        if: env.KEY_B64 != ''
+        run: |
+          echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/upload.p12"
+          printf 'storeFile=%s\nstorePassword=%s\nkeyAlias=noteai-upload\nkeyPassword=%s\n' "$RUNNER_TEMP/upload.p12" "$STORE_PW" "$KEY_PW" > keystore.properties
+      - run: chmod +x gradlew && ./gradlew --no-daemon bundleRelease assembleRelease
+      - name: Check the signer is the NoteAI upload key
+        if: env.KEY_B64 != ''
+        run: |
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          got=$("$ANDROID_HOME"/build-tools/*/apksigner verify --print-certs "$apk" | grep -m1 'SHA-256' | awk '{print $NF}')
+          echo "Signer: $got"
+          [ "$got" = "$SIGNER_SHA256" ] || { echo "Signed with the wrong key"; exit 1; }
+      - name: Remove the key
+        if: always()
+        run: rm -f keystore.properties "$RUNNER_TEMP/upload.p12"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: traceytech-android-${{ github.run_number }}
+          path: android/app/build/outputs/bundle/release/*.aab
