@@ -390,7 +390,8 @@ export default {
   async fetch(r, env) {
     const u = new URL(r.url);
     try {
-      if (u.hostname.startsWith('portal.')) return await portal(r, env, u);
+      /* the preview copy on workers.dev serves the portal too, so it can be checked before the domain is attached */
+      if (u.hostname.startsWith('portal.') || u.hostname.startsWith('traceytech-portal-preview.')) return await portal(r, env, u);
       return await publicSite(r, env, u);
     } catch (err) {
       if (err instanceof HttpError) return json({ error: err.message }, err.status);
