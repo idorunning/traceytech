@@ -289,7 +289,7 @@ f.addEventListener('submit',async e=>{
   b.disabled=false;b.textContent='Send message';
 });
 
-/* hero: a slow liquid-silver form with a ring of particles */
+/* hero: a network of nodes orbiting like a solar system, with depth of field */
 try{
   if(!window.THREE||reduce)throw 0;
   const canvas=$('scene');
@@ -298,48 +298,58 @@ try{
   const scene=new THREE.Scene();
   const cam=new THREE.PerspectiveCamera(36,1,.1,100);cam.position.set(0,0,7.2);
   const group=new THREE.Group();scene.add(group);
-  const U={t:{value:0},mouse:{value:new THREE.Vector2()}};
-  const noise=`
-vec3 mod289(vec3 x){return x-floor(x*(1./289.))*289.;}vec4 mod289(vec4 x){return x-floor(x*(1./289.))*289.;}
-vec4 permute(vec4 x){return mod289(((x*34.)+1.)*x);}vec4 taylorInvSqrt(vec4 r){return 1.79284291400159-.85373472095314*r;}
-float snoise(vec3 v){const vec2 C=vec2(1./6.,1./3.);const vec4 D=vec4(0.,.5,1.,2.);vec3 i=floor(v+dot(v,C.yyy));vec3 x0=v-i+dot(i,C.xxx);
-vec3 g=step(x0.yzx,x0.xyz);vec3 l=1.-g;vec3 i1=min(g.xyz,l.zxy);vec3 i2=max(g.xyz,l.zxy);vec3 x1=x0-i1+C.xxx;vec3 x2=x0-i2+C.yyy;vec3 x3=x0-D.yyy;
-i=mod289(i);vec4 p=permute(permute(permute(i.z+vec4(0.,i1.z,i2.z,1.))+i.y+vec4(0.,i1.y,i2.y,1.))+i.x+vec4(0.,i1.x,i2.x,1.));
-float n_=.142857142857;vec3 ns=n_*D.wyz-D.xzx;vec4 j=p-49.*floor(p*ns.z*ns.z);vec4 x_=floor(j*ns.z);vec4 y_=floor(j-7.*x_);
-vec4 x=x_*ns.x+ns.yyyy;vec4 y=y_*ns.x+ns.yyyy;vec4 h=1.-abs(x)-abs(y);vec4 b0=vec4(x.xy,y.xy);vec4 b1=vec4(x.zw,y.zw);
-vec4 s0=floor(b0)*2.+1.;vec4 s1=floor(b1)*2.+1.;vec4 sh=-step(h,vec4(0.));vec4 a0=b0.xzyw+s0.xzyw*sh.xxyy;vec4 a1=b1.xzyw+s1.xzyw*sh.zzww;
-vec3 p0=vec3(a0.xy,h.x);vec3 p1=vec3(a0.zw,h.y);vec3 p2=vec3(a1.xy,h.z);vec3 p3=vec3(a1.zw,h.w);
-vec4 norm=taylorInvSqrt(vec4(dot(p0,p0),dot(p1,p1),dot(p2,p2),dot(p3,p3)));p0*=norm.x;p1*=norm.y;p2*=norm.z;p3*=norm.w;
-vec4 m=max(.6-vec4(dot(x0,x0),dot(x1,x1),dot(x2,x2),dot(x3,x3)),0.);m=m*m;return 42.*dot(m*m,vec4(dot(p0,x0),dot(p1,x1),dot(p2,x2),dot(p3,x3)));}`;
-  const blob=new THREE.Mesh(new THREE.IcosahedronGeometry(1.55,64),new THREE.ShaderMaterial({uniforms:U,
-    vertexShader:noise+`uniform float t;uniform vec2 mouse;varying vec3 vN;varying vec3 vP;varying float vD;
-void main(){vec3 p=position;float d=snoise(p*.9+vec3(t*.12,t*.09,-t*.07))*.28+snoise(p*2.2-t*.1)*.06;d+=dot(normalize(p.xy),mouse)*.08;
-vD=d;vec3 np=p+normal*d;vN=normalize(normalMatrix*normal);vec4 mv=modelViewMatrix*vec4(np,1.);vP=mv.xyz;gl_Position=projectionMatrix*mv;}`,
-    fragmentShader:`varying vec3 vN;varying vec3 vP;varying float vD;uniform float t;
-void main(){vec3 n=normalize(vN+vec3(vD*.9,vD*.6,0.));vec3 v=normalize(-vP);float fr=pow(1.-max(dot(n,v),0.),2.2);
-vec3 r=reflect(-v,n);float band=.5+.5*sin(r.y*7.+r.x*3.+t*.25);float studio=smoothstep(.35,.95,r.y*.5+.5)*.9+pow(band,6.)*.55;
-vec3 base=mix(vec3(.04,.042,.048),vec3(.66,.68,.71),studio);vec3 col=base+fr*vec3(.82,.84,.88)*.6;
-float spec=pow(max(dot(r,normalize(vec3(-.4,.6,.7))),0.),40.);col+=spec*.7;gl_FragColor=vec4(col,1.);}`}));
-  group.add(blob);
-  // particle ring
-  const N=1600,pos=new Float32Array(N*3),sd=new Float32Array(N);
-  for(let i=0;i<N;i++){const a=Math.random()*Math.PI*2,rr=2.4+Math.pow(Math.random(),2)*1.6,y=(Math.random()-.5)*.35*(rr-2);pos[i*3]=Math.cos(a)*rr;pos[i*3+1]=y;pos[i*3+2]=Math.sin(a)*rr;sd[i]=Math.random();}
-  const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));pg.setAttribute('aS',new THREE.BufferAttribute(sd,1));
-  const ring=new THREE.Points(pg,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-    vertexShader:`uniform float t;attribute float aS;varying float vA;void main(){vec3 p=position;float a=t*(.03+aS*.02);float c=cos(a),s=sin(a);p.xz=mat2(c,-s,s,c)*p.xz;
-vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=(1.2+aS*2.)*(6./-mv.z)*${renderer.getPixelRatio().toFixed(2)};vA=.25+.55*aS;gl_Position=projectionMatrix*mv;}`,
-    fragmentShader:`varying float vA;void main(){float d=length(gl_PointCoord-.5);if(d>.5)discard;gl_FragColor=vec4(vec3(.86,.88,.9),vA*(1.-d*2.));}`}));
-  ring.rotation.x=.42;ring.rotation.z=-.18;group.add(ring);
+  const U={t:{value:0},uFD:{value:7.2},uAp:{value:.9},uPR:{value:renderer.getPixelRatio()}};
+  /* a network laid out like a solar system: a bright core, planets on tilted orbits, moons round some of them,
+     links between neighbours, and depth of field so nodes away from the focal plane soften into bokeh */
+  const sys=new THREE.Group();sys.rotation.x=1.08;sys.rotation.z=-.22;group.add(sys);
+  const COC='float coc(float d){return min(abs(d-uFD)*uAp,3.2);}';
+  const lineMat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:`uniform float uFD,uAp;attribute float aA;varying float vA;${COC}
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float c=coc(-mv.z);vA=aA/(1.+c*c*1.4);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`varying float vA;void main(){gl_FragColor=vec4(vec3(.82,.84,.88),vA);}`});
+  const ptMat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+    vertexShader:`uniform float uFD,uAp,uPR;attribute float aSize,aA;varying float vA,vC;${COC}
+void main(){vec4 mv=modelViewMatrix*vec4(position,1.);float d=-mv.z;float c=coc(d);vC=c;vA=aA/(1.+c*c*.55);
+gl_PointSize=clamp(aSize*uPR*300./d*(1.+c*1.6),1.,180.);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader:`varying float vA,vC;void main(){float r=length(gl_PointCoord-.5)*2.;if(r>1.)discard;
+float edge=.12+vC*.28;float a=smoothstep(1.,1.-edge,r);float rim=vC>.6?smoothstep(.55,.95,r)*.35:0.;float core=exp(-r*r*4.)*(1.-min(vC,1.)*.6);
+gl_FragColor=vec4(vec3(.92,.93,.95),vA*(a*(.55+rim)+core*.6));}`});
+  // orbits
+  const PL=[{r:1.05,s:.42,n:2},{r:1.55,s:.31,n:0},{r:2.1,s:.24,n:3},{r:2.7,s:.18,n:1},{r:3.25,s:.14,n:2},{r:3.85,s:.11,n:0},{r:4.4,s:.085,n:1}]
+    .map((p,i)=>({...p,ph:i*2.17,tilt:(i%3-1)*.06,size:.2+(i%3)*.07,moons:Array.from({length:p.n},(_,j)=>({r:.18+j*.09,s:1.1-j*.3,ph:j*2.4}))}));
+  PL.forEach(p=>{const seg=160,a=new Float32Array((seg+1)*3),al=new Float32Array(seg+1);for(let i=0;i<=seg;i++){const t=i/seg*Math.PI*2;a[i*3]=Math.cos(t)*p.r;a[i*3+1]=Math.sin(t)*p.r*Math.sin(p.tilt);a[i*3+2]=Math.sin(t)*p.r;al[i]=.13;}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));g.setAttribute('aA',new THREE.BufferAttribute(al,1));sys.add(new THREE.Line(g,lineMat));});
+  // nodes: core, planets, moons, plus a halo of distant dust
+  const moons=PL.flatMap(p=>p.moons.map(m=>({p,m}))),DUST=420,NN=1+PL.length+moons.length+DUST;
+  const pos=new Float32Array(NN*3),size=new Float32Array(NN),alpha=new Float32Array(NN);
+  size[0]=1.1;alpha[0]=1;PL.forEach((p,i)=>{size[1+i]=p.size;alpha[1+i]=.95;});moons.forEach((m,i)=>{size[1+PL.length+i]=.09;alpha[1+PL.length+i]=.8;});
+  for(let i=NN-DUST;i<NN;i++){const a=Math.random()*Math.PI*2,r=1+Math.pow(Math.random(),.7)*5.5,y=(Math.random()-.5)*1.6;pos[i*3]=Math.cos(a)*r;pos[i*3+1]=y;pos[i*3+2]=Math.sin(a)*r;size[i]=.012+Math.random()*.03;alpha[i]=.18+Math.random()*.35;}
+  const pg=new THREE.BufferGeometry();pg.setAttribute('position',new THREE.BufferAttribute(pos,3));pg.setAttribute('aSize',new THREE.BufferAttribute(size,1));pg.setAttribute('aA',new THREE.BufferAttribute(alpha,1));
+  sys.add(new THREE.Points(pg,ptMat));
+  // links: core to planets, planets to moons, and neighbouring planets when they pass close
+  const MAXL=PL.length+moons.length+PL.length;const lp=new Float32Array(MAXL*6),la=new Float32Array(MAXL*2);
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.BufferAttribute(lp,3));lg.setAttribute('aA',new THREE.BufferAttribute(la,1));
+  sys.add(new THREE.LineSegments(lg,lineMat));
+  const P=i=>[pos[i*3],pos[i*3+1],pos[i*3+2]];
+  function place(t){
+    PL.forEach((p,i)=>{const a=p.ph+t*p.s;const k=1+i;pos[k*3]=Math.cos(a)*p.r;pos[k*3+1]=Math.sin(a)*p.r*Math.sin(p.tilt);pos[k*3+2]=Math.sin(a)*p.r;});
+    moons.forEach(({p,m},j)=>{const k=1+PL.length+j,c=P(1+PL.indexOf(p)),a=m.ph+t*m.s;pos[k*3]=c[0]+Math.cos(a)*m.r;pos[k*3+1]=c[1]+Math.sin(a*1.3)*m.r*.35;pos[k*3+2]=c[2]+Math.sin(a)*m.r;});
+    let n=0;const link=(i,j,al)=>{const A=P(i),B=P(j);lp.set(A,n*6);lp.set(B,n*6+3);la[n*2]=la[n*2+1]=al;n++;};
+    PL.forEach((p,i)=>link(0,1+i,.16));
+    moons.forEach(({p},j)=>link(1+PL.indexOf(p),1+PL.length+j,.3));
+    for(let i=0;i<PL.length-1;i++){const A=P(1+i),B=P(2+i),d=Math.hypot(A[0]-B[0],A[1]-B[1],A[2]-B[2]);link(1+i,2+i,Math.max(0,.42*(1-d/2.2)));}
+    lg.setDrawRange(0,n*2);pg.attributes.position.needsUpdate=true;lg.attributes.position.needsUpdate=true;lg.attributes.aA.needsUpdate=true;
+  }
 
   let w=0,h=0;
-  const fit=()=>{w=canvas.clientWidth;h=canvas.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();group.position.x=w>860?2.35:0;group.position.y=w>860?-.05:1.25;group.scale.setScalar(w>860?.74:.56);};
+  const fit=()=>{w=canvas.clientWidth;h=canvas.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix();group.position.x=w>860?2.3:0;group.position.y=w>860?-.1:1.1;group.scale.setScalar(w>860?.6:.45);U.uFD.value=cam.position.z-group.position.z;};
   fit();addEventListener('resize',fit);
   const tm=new THREE.Vector2(),mm=new THREE.Vector2();
   addEventListener('pointermove',e=>{tm.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight*2-1));},{passive:true});
   let vis=true;new IntersectionObserver(([e])=>{vis=e.isIntersecting;}).observe(canvas);
   document.querySelector('.hero-fallback').style.opacity='.5';
-  const go=now=>{requestAnimationFrame(go);if(!vis||document.hidden)return;const t=now/1000;U.t.value=t;mm.lerp(tm,.04);U.mouse.value.copy(mm);
-    group.rotation.y=t*.06+mm.x*.25;group.rotation.x=-mm.y*.15;blob.rotation.z=t*.03;renderer.render(scene,cam);};
+  const go=now=>{requestAnimationFrame(go);if(!vis||document.hidden)return;const t=now/1000;U.t.value=t;mm.lerp(tm,.04);place(t);
+    group.rotation.y=t*.03+mm.x*.22;group.rotation.x=-mm.y*.12;renderer.render(scene,cam);};
   requestAnimationFrame(go);
 }catch(e){}
 })();
