@@ -21,4 +21,4 @@ jobs:
       - name: Public site and portal (traceytech-web)
         run: npx wrangler deploy --config web/wrangler.toml
       - name: Portal preview copy (traceytech-portal-preview; its cron does nothing)
-        run: npx wrangler deploy --config web/wrangler.toml --name traceytech-portal-preview --var PREVIEW:1
+        run: npx wrangler deploy --config web/wrangler.toml --env preview

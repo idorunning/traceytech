@@ -1,10 +1,16 @@
 # TraceyTech web: www.traceytech.co.uk and portal.traceytech.co.uk
 name = "traceytech-web"
 main = "worker.js"
-compatibility_date = "2026-11-25"
-workers_dev = true   # preview addresses on workers.dev; switch off once the domain is attached
+compatibility_date = "2025-07-18"
+workers_dev = false
 
 rules = [{ type = "Text", globs = ["**/*.html"], fallthrough = false }]
+
+routes = [
+  { pattern = "traceytech.co.uk", custom_domain = true },
+  { pattern = "www.traceytech.co.uk", custom_domain = true },
+  { pattern = "portal.traceytech.co.uk", custom_domain = true }
+]
 
 # Same database as the traceytech.app cockpit, so tasks, to-dos, uptime and Google connections are shared.
 [[d1_databases]]
@@ -15,12 +21,14 @@ database_id = "55e3a97f-0cde-46d9-a48e-b8ffbab4c108"
 [triggers]
 crons = ["*/30 * * * *"]
 
-# Attach these once you are ready to go live (they replace anything else on these hostnames):
-# routes = [
-#   { pattern = "traceytech.co.uk", custom_domain = true },
-#   { pattern = "www.traceytech.co.uk", custom_domain = true },
-#   { pattern = "portal.traceytech.co.uk", custom_domain = true }
-# ]
+# Preview copy on workers.dev (npx wrangler deploy --config web/wrangler.toml --env preview). No domains, no cron work.
+[env.preview]
+name = "traceytech-portal-preview"
+workers_dev = true
+routes = []
+vars = { PREVIEW = "1" }
+d1_databases = [{ binding = "DB", database_name = "traceytech", database_id = "55e3a97f-0cde-46d9-a48e-b8ffbab4c108" }]
+triggers = { crons = [] }
 
 # Secrets (wrangler secret put NAME), all optional:
 #   GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET  same values as traceytech-cockpit, so existing Google connections carry over
