@@ -4,6 +4,8 @@ on:
     branches: [claude/pin-locked-send]
     paths: ['android/**', '.github/workflows/android-unsigned.yml']
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -26,3 +28,8 @@ jobs:
           path: |
             android/app/build/outputs/bundle/release/*.aab
             android/app/build/outputs/apk/release/*.apk
+      - name: Put the unsigned files on the build-out branch
+        run: |
+          mkdir /tmp/out && cp android/app/build/outputs/bundle/release/*.aab android/app/build/outputs/apk/release/*.apk /tmp/out/
+          cd /tmp/out && git init -q -b build-out && git add . && git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "unsigned build ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" build-out
