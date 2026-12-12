@@ -5,7 +5,9 @@
   "description": "TraceyTech cockpit at traceytech.app: the app page and its 3D glass layer.",
   "scripts": {
     "build": "vite build --config glass/vite.config.js && node scripts/build.mjs",
-    "deploy": "node scripts/deploy.mjs"
+    "deploy": "node scripts/deploy.mjs",
+    "test": "node --test tests/console.test.mjs",
+    "preview:console": "node scripts/preview-console.mjs"
   },
   "dependencies": {
     "@react-three/drei": "9.114.0",

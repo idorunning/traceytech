@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#09090a">
+<meta name="robots" content="noindex,nofollow">
+<title>Master console · TraceyTech</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<style nonce="NONCE_PLACEHOLDER">
+:root{color-scheme:dark;--void:#09090a;--graphite:#141416;--charcoal:#1f1f22;--steel:#2a2a2e;--ash:#8f8e8a;--mist:#c9c7c2;--paper:#efede8;
+  --ok:#4fbf7f;--warn:#e8a93a;--bad:#e5322b;--line:rgba(239,237,232,.09);--line-2:rgba(239,237,232,.16);
+  --f:"Geist",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--m:"Geist Mono",ui-monospace,"SF Mono",Menlo,Consolas,monospace;--gut:max(16px,env(safe-area-inset-left,0px))}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--void);color:var(--paper);font:15px/1.5 var(--f);-webkit-font-smoothing:antialiased}
+a{color:inherit}button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:1.5px solid var(--paper);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 var(--gut) 64px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 0 8px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:500}
+.brand small{color:var(--ash);font-weight:400}
+.actions{display:flex;gap:8px;align-items:center}
+.pill{border:1px solid var(--line-2);background:var(--graphite);border-radius:999px;padding:7px 14px;font-size:13px;text-decoration:none}
+.pill:hover{border-color:var(--mist)}.pill[disabled]{opacity:.5;cursor:wait}
+h1{font-size:clamp(26px,4vw,38px);font-weight:500;letter-spacing:-.02em;margin:18px 0 4px}
+.lede{color:var(--mist);margin:0 0 22px;max-width:70ch}
+.stamp{font:12px var(--m);color:var(--ash)}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:26px}
+.stat{background:var(--graphite);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.stat p{margin:0;color:var(--ash);font-size:12.5px}.stat strong{display:block;font:500 28px/1.2 var(--f);letter-spacing:-.02em;margin:4px 0 2px}
+.stat small{color:var(--ash);font-size:12px}
+h2{font-size:15px;font-weight:500;margin:0 0 10px;color:var(--mist);letter-spacing:.01em}
+.attn{list-style:none;margin:0 0 28px;padding:0;display:grid;gap:8px}
+.attn li{display:flex;gap:12px;align-items:flex-start;background:var(--graphite);border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:12px;padding:10px 14px}
+.attn li.bad{border-left-color:var(--bad)}.attn li.good{border-left-color:var(--ok)}
+.attn b{font-weight:500}.attn span{color:var(--mist);font-size:13.5px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:12px}
+.card{position:relative;background:var(--graphite);border:1px solid var(--line);border-radius:18px;padding:16px;text-align:left;width:100%;display:flex;flex-direction:column;gap:10px;transition:border-color .2s}
+.card:hover{border-color:var(--line-2)}
+.card .hd{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.card h3{margin:0;font-size:16px;font-weight:500}.card .dom{font:12px var(--m);color:var(--ash)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--steel);flex:none;margin-top:6px;box-shadow:0 0 0 3px rgba(255,255,255,.03)}
+.dot.ok{background:var(--ok)}.dot.bad{background:var(--bad)}.dot.warn{background:var(--warn)}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.kv div{background:var(--charcoal);border-radius:10px;padding:8px 10px;min-width:0}
+.kv p{margin:0;color:var(--ash);font-size:11.5px}.kv strong{font:500 17px var(--f)}.kv small{display:block;font-size:11.5px;line-height:1.35;color:var(--ash);overflow-wrap:anywhere}
+.up{color:var(--ok)}.down{color:var(--warn)}
+.foot{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font:11.5px var(--m);color:var(--mist);border:1px solid var(--line-2);border-radius:999px;padding:2px 8px}
+.tag.bad{color:#ff8a84;border-color:rgba(229,50,43,.5)}.tag.ok{color:#9fe0bb;border-color:rgba(79,191,127,.45)}
+.skel{height:14px;border-radius:6px;background:linear-gradient(90deg,var(--charcoal),var(--steel),var(--charcoal));background-size:200% 100%;animation:sh 1.4s infinite}
+.skel.short{width:70%}.dr-actions{margin:10px 0 4px;flex-wrap:wrap}
+@keyframes sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+svg.spark{width:100%;height:28px;display:block}
+.conns{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px;color:var(--ash);font-size:13px;align-items:center}
+/* detail drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:10}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:var(--void);border-left:1px solid var(--line-2);z-index:11;overflow-y:auto;padding:20px var(--gut) 40px}
+.drawer h2{font-size:22px;color:var(--paper);margin:10px 0 2px}
+.panel{border-top:1px solid var(--line);padding:14px 0}
+.panel h4{margin:0 0 6px;font-size:13px;font-weight:500;color:var(--mist);text-transform:uppercase;letter-spacing:.06em}
+.panel p{margin:4px 0;color:var(--mist);font-size:14px}.panel .why{color:var(--ash);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}td{padding:5px 0;border-bottom:1px solid var(--line)}td.n{text-align:right;font-family:var(--m)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><rect x="1.5" y="1.5" width="17" height="17" rx="5.5" fill="none" stroke="currentColor" stroke-opacity=".7"/><rect x="6" y="6" width="8" height="8" rx="2.5" fill="currentColor" fill-opacity=".85"/></svg>TraceyTech <small>Master console</small></div>
+    <div class="actions"><span class="stamp" id="stamp"></span><button type="button" class="pill" id="refresh">Refresh now</button><a class="pill" href="/">Back</a></div>
+  </header>
+  <h1>All your websites</h1>
+  <p class="lede">Uptime, visitors, Google search, data and code for every site, read-only. A panel that has no data says why. Nothing here is estimated or invented, and figures from different providers are never added together.</p>
+  <section class="summary" id="summary" aria-label="Summary"></section>
+  <section aria-labelledby="attn-h"><h2 id="attn-h">Needs attention</h2><ul class="attn" id="attn"><li><span>Checking every site…</span></li></ul></section>
+  <section aria-labelledby="sites-h"><h2 id="sites-h">Sites</h2><div class="grid" id="grid"></div></section>
+  <div class="conns" id="conns"></div>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-labelledby="dr-h" hidden></aside>
+<script nonce="NONCE_PLACEHOLDER">
+(()=>{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Number(n||0).toLocaleString('en-GB');
+const pct=n=>(n*100).toLocaleString('en-GB',{maximumFractionDigits:1})+'%';
+const ago=d=>{if(!d)return '';const m=Math.round((Date.now()-new Date(d))/6e4);if(m<1)return 'just now';if(m<60)return m+' min ago';const h=Math.round(m/60);if(h<48)return h+' h ago';return Math.round(h/24)+' days ago';};
+const S={list:[],secrets:{},data:{}};
+async function get(path){const r=await fetch(path,{credentials:'same-origin'});if(r.status===401){location.replace('/login');throw Error('Signed out');}const j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||'Could not load');return j;}
+function change(cur,prev,min=10){if(!prev&&!cur)return '';if(!prev)return '<span class="up">new</span>';const d=(cur-prev)/prev;if(Math.abs(cur-prev)<min||Math.abs(d)<.05)return 'level vs last week';return `<span class="${d>0?'up':'down'}">${d>0?'↑':'↓'} ${Math.round(Math.abs(d)*100)}%</span> vs last week`;}
+function spark(v){if(!v||v.length<2)return '';const mx=Math.max(...v,1),w=100,h=28;const pts=v.map((x,i)=>`${(i/(v.length-1)*w).toFixed(1)},${(h-2-(x/mx)*(h-4)).toFixed(1)}`).join(' ');
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#c9c7c2" stroke-width="1.4" vector-effect="non-scaling-stroke"/></svg>`;}
+const P=(d,k)=>d&&d.panels&&d.panels[k];
+const ok=p=>p&&p.ok===true;
+function status(d){const u=P(d,'uptime');if(!ok(u))return 'warn';return u.data.up?(u.data.ms>2500?'warn':'ok'):'bad';}
+
+function card(s){const d=S.data[s.id];
+  if(!d)return `<div class="card" aria-busy="true"><div class="hd"><div><h3>${esc(s.name)}</h3><div class="dom">${esc(s.domain)}</div></div><span class="dot"></span></div><div class="skel"></div><div class="skel short"></div></div>`;
+  if(d.error)return `<div class="card"><div class="hd"><div><h3>${esc(s.name)}</h3><div class="dom">${esc(s.domain)}</div></div><span class="dot bad"></span></div><p class="why">${esc(d.error)}</p></div>`;
+  const u=P(d,'uptime'),t=P(d,'traffic'),g=P(d,'goat'),sc=P(d,'search'),gh=P(d,'github'),en=P(d,'enquiries'),nf=P(d,'netlify'),sb=P(d,'supabase'),d1=P(d,'d1');
+  const upTxt=ok(u)?(u.data.up?`${fmt(u.data.ms)} ms`:(u.data.error||'HTTP '+u.data.status)):'Unknown';
+  const upSub=ok(u)&&u.data.history&&u.data.history.upRate!=null?`${pct(u.data.history.upRate)} up over 30 days`:(ok(u)?'HTTP '+u.data.status:'');
+  let vis='—',visSub=ok(t)?'':(t&&t.reason?'Not available':''),series=null;
+  if(ok(g)){vis=fmt(g.data.week);visSub=`GoatCounter · ${change(g.data.week,g.data.previous)}`;series=g.data.series;}
+  else if(ok(t)&&t.data.current.requests){vis=fmt(t.data.current.uniques);visSub=`Cloudflare uniques · ${t.data.complete?change(t.data.current.uniques,t.data.previous.uniques):'partial week'}`;series=t.data.series;}
+  else if(ok(t)){visSub='Not proxied by Cloudflare';}
+  const clicks=ok(sc)?fmt(sc.data.current.clicks):'—',clickSub=ok(sc)?`${fmt(sc.data.current.impressions)} impressions`:'Search Console not linked';
+  let dataTxt='—',dataSub='No database';
+  if(ok(en)){dataTxt=fmt(en.data.unread);dataSub=`unread enquiries · ${fmt(en.data.recent)} in 30 days`;}
+  else if(ok(nf)&&nf.data.forms.length){const f=nf.data.forms.reduce((n,x)=>n+x.submissions,0);dataTxt=fmt(f);dataSub=`form submissions · ${nf.data.forms.length} form${nf.data.forms.length===1?'':'s'}`;}
+  else if(ok(sb)&&sb.data.users){dataTxt=fmt(sb.data.users.total);dataSub=`accounts · ${fmt(sb.data.users.recent)} new in 30 days`;}
+  else if(ok(sb)){const top=sb.data.tables[0];dataTxt=top?fmt(top.rows):'0';dataSub=top?`rows in ${top.name}`:'no tables';}
+  else if(ok(d1)){const top=d1.data.tables[0];dataTxt=top?fmt(top.rows):'0';dataSub=top?`rows in ${top.name}`:'no tables';}
+  else if(d.note){dataSub='Enquiries emailed, not stored';}
+  const tags=[];
+  if(ok(gh)){if(gh.data.ci)tags.push(`<span class="tag ${gh.data.ci.conclusion==='failure'?'bad':gh.data.ci.conclusion==='success'?'ok':''}">CI ${esc(gh.data.ci.conclusion||gh.data.ci.status)}</span>`);if(gh.data.pulls)tags.push(`<span class="tag">${gh.data.pulls} open PR${gh.data.pulls===1?'':'s'}</span>`);if(gh.data.commit)tags.push(`<span class="tag">pushed ${esc(ago(gh.data.commit.at))}</span>`);}
+  if(ok(nf)&&nf.data.deploy)tags.push(`<span class="tag ${nf.data.deploy.state==='error'?'bad':''}">deploy ${esc(nf.data.deploy.state)} ${esc(ago(nf.data.deploy.at))}</span>`);
+  const w=P(d,'workers');if(ok(w)){const m=w.data.filter(x=>x.modified).sort((a,b)=>b.modified.localeCompare(a.modified))[0];if(m)tags.push(`<span class="tag">Worker deployed ${esc(ago(m.modified))}</span>`);}
+  tags.push(`<span class="tag">${esc(d.host)}</span>`);
+  return `<button type="button" class="card" data-id="${esc(s.id)}" aria-label="Open ${esc(s.name)} details"><div class="hd"><div><h3>${esc(s.name)}</h3><div class="dom">${esc(s.domain)}</div></div><span class="dot ${status(d)}" title="${esc(upTxt)}"></span></div>
+  <div class="kv"><div><p>Response</p><strong>${esc(upTxt)}</strong><small>${esc(upSub)}</small></div><div><p>Visitors, 7 days</p><strong>${vis}</strong><small>${visSub}</small></div>
+  <div><p>Google clicks, 28 days</p><strong>${clicks}</strong><small>${esc(clickSub)}</small></div><div><p>Data</p><strong>${dataTxt}</strong><small>${esc(dataSub)}</small></div></div>
+  ${spark(series)}<div class="foot">${tags.join('')}</div></button>`;}
+
+function summary(){const ds=S.list.map(s=>S.data[s.id]).filter(d=>d&&!d.error);const n=S.list.length;
+  const up=ds.filter(d=>ok(P(d,'uptime'))&&P(d,'uptime').data.up).length;
+  const cfU=ds.filter(d=>ok(P(d,'traffic'))).reduce((a,d)=>a+P(d,'traffic').data.current.uniques,0);
+  const cfN=ds.filter(d=>ok(P(d,'traffic'))&&P(d,'traffic').data.current.requests).length;
+  const clicks=ds.filter(d=>ok(P(d,'search'))).reduce((a,d)=>a+P(d,'search').data.current.clicks,0);const scN=ds.filter(d=>ok(P(d,'search'))).length;
+  const prs=ds.filter(d=>ok(P(d,'github'))).reduce((a,d)=>a+P(d,'github').data.pulls,0);
+  const unread=ds.filter(d=>ok(P(d,'enquiries'))).reduce((a,d)=>a+P(d,'enquiries').data.unread,0);
+  const st=(k,v,sm,href)=>`<div class="stat"><p>${k}</p><strong>${v}</strong><small>${sm}</small></div>`;
+  $('summary').innerHTML=st('Sites answering',ds.length?`${up}/${n}`:'…',ds.length<n?`${ds.length} of ${n} checked`:'Live check just now')+
+    st('Cloudflare unique visitors',cfN?fmt(cfU):'—',cfN?`Last 7 days, ${cfN} proxied site${cfN===1?'':'s'}`:'No proxied traffic yet')+
+    st('Google clicks',scN?fmt(clicks):'—',scN?`28 days, ${scN} site${scN===1?'':'s'} linked`:'Search Console not linked')+
+    st('Open pull requests',fmt(prs),'Across your repositories')+st('Unread enquiries',fmt(unread),'TraceyTech contact form');}
+
+function attention(){const out=[];
+  for(const s of S.list){const d=S.data[s.id];if(!d)continue;if(d.error){out.push(['bad',s.name,d.error]);continue;}
+    const u=P(d,'uptime');if(ok(u)&&!u.data.up)out.push(['bad',`${s.name} is not answering`,`${s.domain} returned ${u.data.error||'HTTP '+u.data.status} just now.`]);
+    else if(ok(u)&&u.data.ms>2500)out.push(['warn',`${s.name} is slow`,`The home page took ${fmt(u.data.ms)} ms to answer.`]);
+    if(ok(u)&&u.data.history&&u.data.history.upRate!=null&&u.data.history.upRate<.98&&u.data.history.checks>20)out.push(['warn',`${s.name} dropped out ${pct(1-u.data.history.upRate)} of the time`,`${fmt(u.data.history.checks)} checks over 30 days.`]);
+    const gh=P(d,'github');if(ok(gh)&&gh.data.ci&&gh.data.ci.conclusion==='failure')out.push(['bad',`${s.name}: latest CI run failed`,`${gh.data.ci.name}, ${ago(gh.data.ci.at)}.`]);
+    const nf=P(d,'netlify');if(ok(nf)&&nf.data.deploy&&nf.data.deploy.state==='error')out.push(['bad',`${s.name}: last Netlify deploy failed`,ago(nf.data.deploy.at)]);
+    const sb=P(d,'supabase');if(ok(sb)&&sb.data.status&&sb.data.status!=='ACTIVE_HEALTHY')out.push(['warn',`${s.name}: Supabase is ${sb.data.status.toLowerCase().replace(/_/g,' ')}`,'Open the Supabase dashboard.']);
+    const en=P(d,'enquiries');if(ok(en)&&en.data.unread)out.push(['good',`${en.data.unread} unread enquir${en.data.unread===1?'y':'ies'} on ${s.name}`,'Reply from the portal.']);
+    const t=P(d,'traffic');if(ok(t)&&t.data.complete&&t.data.previous.uniques>=50&&t.data.current.uniques<t.data.previous.uniques*.7)out.push(['warn',`${s.name} visitors fell ${Math.round((1-t.data.current.uniques/t.data.previous.uniques)*100)}%`,`${fmt(t.data.current.uniques)} this week against ${fmt(t.data.previous.uniques)} last week (Cloudflare).`]);}
+  const done=S.list.every(s=>S.data[s.id]);
+  $('attn').innerHTML=out.length?out.map(([c,b,sp])=>`<li class="${c}"><div><b>${esc(b)}</b><br><span>${esc(sp)}</span></div></li>`).join(''):`<li class="good"><span>${done?'Nothing needs you across your sites right now.':'Checking every site…'}</span></li>`;}
+
+function render(){$('grid').innerHTML=S.list.map(card).join('');summary();attention();
+  const sc=S.secrets,names={cloudflare:'Cloudflare',github:'GitHub',supabase:'Supabase',netlify:'Netlify',google:'Google'};
+  $('conns').innerHTML='Connected keys: '+Object.keys(names).map(k=>`<span class="tag ${sc[k]?'ok':'bad'}">${names[k]} ${sc[k]?'on':'missing'}</span>`).join('');}
+
+function panel(title,p,body){if(p==null)return '';if(!ok(p))return `<div class="panel"><h4>${title}</h4><p class="why">${esc(p.reason||'Unavailable')}</p></div>`;return `<div class="panel"><h4>${title}</h4>${body(p.data)}</div>`;}
+const rows=list=>`<table>${list.map(([a,b])=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`).join('')}</table>`;
+function openSite(id){const s=S.list.find(x=>x.id===id),d=S.data[id];if(!d||d.error)return;const p=d.panels;
+  $('drawer').innerHTML=`<button type="button" class="pill" id="dr-x">Close</button><h2 id="dr-h">${esc(s.name)}</h2><p class="stamp">${esc(d.domain)} · ${esc(d.host)} · checked ${esc(ago(d.observed))}</p>
+  <div class="actions dr-actions"><a class="pill" href="https://${esc(d.domain)}/" target="_blank" rel="noopener">Open site</a>${d.admin?`<a class="pill" href="${esc(d.admin)}" target="_blank" rel="noopener">Site admin</a>`:''}${ok(p.github)?`<a class="pill" href="${esc(p.github.data.url)}" target="_blank" rel="noopener">Repository</a>`:''}</div>
+  ${d.note?`<p class="why">${esc(d.note)}</p>`:''}
+  ${panel('Uptime',p.uptime,x=>rows([['Live check',x.up?`HTTP ${x.status}`:esc(x.error||'HTTP '+x.status)],['Response time',fmt(x.ms)+' ms'],...(x.history?[['Up over 30 days',x.history.upRate==null?'—':pct(x.history.upRate)],['Average response',x.history.avgMs==null?'—':fmt(x.history.avgMs)+' ms'],['Checks recorded',fmt(x.history.checks)]]:[['History','Not monitored by the cockpit yet']])]))}
+  ${panel('Traffic via Cloudflare, last 7 days',p.traffic,x=>(x.note?`<p class="why">${esc(x.note)}</p>`:'')+rows([['Unique visitors',`${fmt(x.current.uniques)} <small>(${fmt(x.previous.uniques)} week before)</small>`],['Page views',`${fmt(x.current.pageViews)} <small>(${fmt(x.previous.pageViews)})</small>`],['Requests',`${fmt(x.current.requests)} <small>(${fmt(x.previous.requests)})</small>`]])+spark(x.series))}
+  ${panel('GoatCounter, last 7 days',p.goat,x=>rows([['Site code',esc(x.code)],['Visits',fmt(x.week)],['Week before',fmt(x.previous)]])+spark(x.series))}
+  ${panel('Google Search Console',p.search,x=>`<p class="why">${esc(x.property)} · ${esc(x.range)} (completed days)</p>`+rows([['Clicks',`${fmt(x.current.clicks)} <small>(${fmt(x.previous.clicks)} before)</small>`],['Impressions',`${fmt(x.current.impressions)} <small>(${fmt(x.previous.impressions)})</small>`],['Click rate',pct(x.current.ctr)],['Average position',x.current.position?x.current.position.toFixed(1):'—']]))}
+  ${panel('Enquiries',p.enquiries,x=>rows([['Unread',fmt(x.unread)],['Last 30 days',fmt(x.recent)],['All time',fmt(x.total)],['Latest',x.latest?ago(x.latest):'—']])+'<p class="why">Counts only. Read and reply in the portal.</p>')}
+  ${panel('Netlify',p.netlify,x=>rows([['Last deploy',x.deploy?`${esc(x.deploy.state)}, ${esc(ago(x.deploy.at))}`:'—'],...x.forms.map(f=>[`Form: ${esc(f.name)}`,`${fmt(f.submissions)}${f.latest?` <small>latest ${esc(ago(f.latest))}</small>`:''}`])]))}
+  ${panel('Supabase',p.supabase,x=>`<p class="why">${esc(x.status)} · ${esc(x.region)} · row counts are Postgres estimates</p>`+rows([...(x.users?[['Accounts',`${fmt(x.users.total)} <small>(${fmt(x.users.recent)} new in 30 days)</small>`]]:[]),...x.tables.map(t=>[esc(t.name),fmt(t.rows)])]))}
+  ${panel('D1 database',p.d1,x=>x.tables.length?rows(x.tables.map(t=>[esc(t.name),fmt(t.rows)])):'<p class="why">No tables.</p>')}
+  ${panel('Code',p.github,x=>rows([['Last commit',x.commit?`${esc(x.commit.message)} <small>${esc(x.commit.sha)}, ${esc(ago(x.commit.at))}</small>`:'—'],['Open pull requests',`${fmt(x.pulls)}${x.drafts?` <small>(${x.drafts} draft)</small>`:''}`],['Open issues',fmt(x.issues)],['Latest CI',x.ci?`${esc(x.ci.conclusion||x.ci.status)} <small>${esc(x.ci.name)}, ${esc(ago(x.ci.at))}</small>`:'No workflow runs']]))}
+  ${panel('Cloudflare Workers',p.workers,x=>rows(x.map(w=>[esc(w.name),w.modified?'deployed '+esc(ago(w.modified)):(w.known?'—':'not visible to this token')])))}`;
+  $('drawer').hidden=false;$('scrim').hidden=false;$('dr-x').focus();$('dr-x').onclick=closeSite;}
+function closeSite(){$('drawer').hidden=true;$('scrim').hidden=true;}
+$('scrim').onclick=closeSite;addEventListener('keydown',e=>{if(e.key==='Escape')closeSite();});
+$('grid').addEventListener('click',e=>{const c=e.target.closest('[data-id]');if(c)openSite(c.dataset.id);});
+
+async function load(fresh){$('refresh').disabled=true;
+  try{const meta=await get('/api/console');S.list=meta.sites;S.secrets=meta.secrets||{};if(fresh)S.data={};render();
+    const queue=[...S.list];const worker=async()=>{while(queue.length){const s=queue.shift();try{S.data[s.id]=await get('/api/console/site?id='+encodeURIComponent(s.id)+(fresh?'&fresh=1':''));}catch(e){S.data[s.id]={error:e.message};}render();}};
+    await Promise.all([worker(),worker(),worker()]);
+    const latest=S.list.map(s=>S.data[s.id]&&S.data[s.id].observed).filter(Boolean).sort()[0];$('stamp').textContent=latest?'Data from '+ago(latest):'';}
+  catch(e){$('attn').innerHTML=`<li class="bad"><span>${esc(e.message)}</span></li>`;}
+  finally{$('refresh').disabled=false;}}
+$('refresh').onclick=()=>load(true);
+load(false);
+})();
+</script>
+</body>
+</html>
