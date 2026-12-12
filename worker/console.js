@@ -1,7 +1,9 @@
 /* ---- Master console: every site Nathan runs, in one place. Read-only. ----
-   Mounts in the cockpit Worker (traceytech.app) or the traceytech.co.uk portal Worker; both share the D1 database.
+   Live at portal.traceytech.co.uk/console (Worker `traceytech-web`), behind the portal sign-in. It also runs on the
+   cockpit Worker (traceytech.app/console), which is being archived. Both Workers share the D1 database.
    Wire it in the fetch handler AFTER the session check, before the generic /api/ handler:
-     {const mc=await consoleRoutes(r,env,u);if(mc)return mc;}
+     portal:  let res = await googleRoutes(r, env, u); if (!res) res = await consoleRoutes(r, env, u);
+     cockpit: {const mc=await consoleRoutes(r,env,u);if(mc)return mc;}
    `npm run build` writes dist/console-module.js: this file plus MC_PAGE (app/console.html), ready to paste.
 
    Secrets it reads (each panel says plainly when its secret is missing; nothing is invented):
