@@ -10,20 +10,6 @@ const SB_KEY = 'sb_publishable_x9j77jUOhnUqvMcG3BnhUw_fcbf0BTM';
 const OWNER = '34153387-573e-43bd-9061-9de0a15ccaff';
 const AT = '__Secure-pm_at', RT = '__Secure-pm_rt', RT_HOURS = 12;
 
-/* Public list of work. Only public websites and apps: no repository names, no private details. */
-const WORK = [
-  {name: 'Thinking About Policing', tag: 'Publication', url: 'https://thinkingaboutpolicing.org', text: 'An independent publication on policing research and practice, with articles, explainers and an editorial workflow behind it.'},
-  {name: 'ID-EBP directory', tag: 'Research directory', url: 'https://id-ebp.org', text: 'A searchable international directory of evidence-based policing research, with English titles for research in other languages.'},
-  {name: 'Somerton Man code', tag: 'Research edition', url: 'https://somertonmancode.com', text: 'An interactive research edition of the Somerton Man code, with period maps, route explorers and handwriting comparison.'},
-  {name: 'Mortgage Oasis', tag: 'Website and staff tools', url: 'https://mortgage-oasis.com', text: 'A brokerage website and staff area, built around the compliance rules its advisers work to.'},
-  {name: 'AI Broker Solutions', tag: 'Financial software', url: 'https://aibrokersolutions.co.uk', text: 'Software for mortgage and protection advisers, including a ledger built to audit standards and careful use of AI.'},
-  {name: 'SEBP conference', tag: 'Event platform', url: 'https://sebp-conference.app', text: 'A conference website with programme, bookings and an organiser area.'},
-  {name: 'Super Sites', tag: 'Websites', url: 'https://www.super-sites.co.uk', text: 'Fast, managed websites for small businesses, with hosting, updates and monitoring included.'},
-  {name: 'Hayling Legends', tag: 'Community site', url: 'https://haylinglegends.co.uk', text: 'A community archive of local stories and photographs.'},
-  {name: 'Android apps', tag: 'Apps', url: '', text: 'Field and everyday apps for Android, including a rain-proof camera lock, an AR size checker and a shared to-do list.'}
-];
-
-/* Sites checked on the SEO and analytics page. */
 const SITES = [
   {id: 'tap', name: 'Thinking About Policing', domain: 'thinkingaboutpolicing.org'},
   {id: 'traceytech', name: 'TraceyTech', domain: 'www.traceytech.co.uk'},
@@ -250,46 +236,111 @@ const foot = `<footer><div class="wrap"><span>© <span id="yr">${new Date().getF
 
 /* ---------------- pages ---------------- */
 function landing(nonce, signedIn) {
-  return head('TraceyTech · Project manager', nonce, false, 'What TraceyTech builds: publications, research tools, financial software, websites and apps.') +
-`<header class="bar clear"><div class="wrap"><a class="mark" href="https://www.traceytech.co.uk/">${MARK}TraceyTech</a></div></header>
-<main><div class="hero"><div class="hero-fallback" aria-hidden="true"></div><canvas id="scene" aria-hidden="true"></canvas>
-<div class="wrap"><div class="eyebrow">Project manager</div><h1>Every project, <em>one place</em>.</h1>
-<p class="lede">The websites, research tools, financial software and apps TraceyTech designs, builds and looks after.</p>
-<div class="ctas"><a class="btn pri" href="${BASE}/work">What we do</a><a class="btn sec" href="${signedIn ? BASE + '/app' : BASE + '/login'}">${signedIn ? 'Open project manager' : 'Login'}</a></div></div></div></main>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" nonce="${nonce}"></script>
+  const go = signedIn ? BASE + '/app' : BASE + '/login';
+  return head('Relay 07', nonce, true) +
+`<style nonce="${nonce}">
+:root{--g:#c8ffd8;--gd:rgba(140,255,180,.55);--gl:rgba(140,255,180,.14);--amb:#ffb547}
+html,body{background:#040506}body{min-height:100svh;overflow-x:hidden;color:#d9dde1;font-family:var(--m)}
+#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.scan{position:fixed;inset:0;z-index:1;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),radial-gradient(ellipse at 50% 45%,transparent 40%,rgba(0,0,0,.75) 100%)}
+.ui{position:relative;z-index:2;min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;padding:18px clamp(16px,3vw,34px)}
+.top,.bot{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:rgba(217,221,225,.55)}
+.top b{color:#e8eaec;font-weight:400}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--g);box-shadow:0 0 10px var(--g);margin-right:8px;animation:bl 2.4s infinite}
+@keyframes bl{0%,60%{opacity:1}70%,90%{opacity:.15}}
+.mid{display:grid;place-items:center;text-align:center;padding:40px 0}
+.core{max-width:640px}
+.eye{font-size:11px;letter-spacing:.32em;color:var(--gd);text-transform:uppercase;margin-bottom:26px}
+.eye span{color:var(--amb)}
+h1{font-family:var(--f);font-weight:300;font-size:clamp(40px,7.5vw,86px);line-height:.98;letter-spacing:-.045em;margin:0 0 22px;color:#f1f2f3}
+h1 i{font-style:normal;background:linear-gradient(100deg,#f5f5f4,#8f949a 60%,#e3e4e5);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{font-family:var(--f);font-size:clamp(15px,1.6vw,17px);line-height:1.6;color:rgba(217,221,225,.62);margin:0 auto 38px;max-width:460px}
+.auth{position:relative;display:inline-flex;align-items:center;gap:14px;padding:17px 34px;font-size:12.5px;letter-spacing:.3em;text-transform:uppercase;color:#eef7f0;text-decoration:none;background:rgba(140,255,180,.05);border:1px solid rgba(140,255,180,.28);transition:background .25s,box-shadow .25s,letter-spacing .25s}
+.auth:hover,.auth:focus-visible{background:rgba(140,255,180,.11);box-shadow:0 0 34px -6px rgba(140,255,180,.45);letter-spacing:.34em;outline:none}
+.auth::before,.auth::after{content:"";position:absolute;width:12px;height:12px;border:1px solid var(--g)}
+.auth::before{top:-5px;left:-5px;border-right:0;border-bottom:0}.auth::after{bottom:-5px;right:-5px;border-left:0;border-top:0}
+.warn{margin-top:22px;font-size:10.5px;letter-spacing:.22em;color:rgba(217,221,225,.32);text-transform:uppercase}
+.cur{display:inline-block;width:.55em;height:1em;background:var(--g);vertical-align:-2px;margin-left:4px;animation:bl 1.1s steps(1) infinite}
+.panels{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:18px;margin-bottom:16px}
+.pn{border:1px solid rgba(217,221,225,.1);background:linear-gradient(180deg,rgba(14,17,18,.78),rgba(6,8,9,.78));backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);padding:14px 16px 12px;min-width:0}
+.ph{display:flex;justify-content:space-between;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:rgba(217,221,225,.45);margin-bottom:10px;padding-bottom:8px;border-bottom:1px dashed rgba(217,221,225,.1)}
+.ph em{font-style:normal;color:var(--gd)}
+#log{height:152px;overflow:hidden;font-size:12px;line-height:1.62;color:rgba(200,255,216,.7);white-space:nowrap;-webkit-mask-image:linear-gradient(0deg,#000 75%,transparent);mask-image:linear-gradient(0deg,#000 75%,transparent);display:flex;flex-direction:column;justify-content:flex-end}
+#log .t{color:rgba(217,221,225,.32);margin-right:12px}#log .x{color:var(--amb)}
+.ghost{display:block;margin-top:6px;font-size:12px;color:rgba(217,221,225,.1);text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .6s}
+.ghost:hover,.ghost:focus-visible{color:rgba(255,181,71,.8);outline:none}
+.map svg{display:block;width:100%;height:auto;max-height:190px}
+.map .c{fill:none;stroke:rgba(140,255,180,.16);stroke-width:.8}.map .lk{fill:rgba(217,221,225,.06);stroke:rgba(217,221,225,.35);stroke-width:.8;stroke-dasharray:2 2}
+.map .rw{stroke:rgba(241,242,243,.7);stroke-width:2.2}.map .tx{stroke:rgba(241,242,243,.35);stroke-width:1}.map .bd{fill:rgba(241,242,243,.45)}
+.map .bx{fill:none;stroke:rgba(255,181,71,.5);stroke-width:.8;stroke-dasharray:4 3}
+.map text{font-family:var(--m);font-size:7.5px;letter-spacing:.14em;fill:rgba(217,221,225,.5)}.map .am{fill:var(--amb)}
+.map .ping{fill:none;stroke:var(--amb);animation:pg 3s infinite;transform-origin:center;transform-box:fill-box}
+@keyframes pg{0%{r:2;opacity:1}100%{r:18;opacity:0}}
+.bot a{color:inherit;text-decoration:none}.bot a:hover{color:#e8eaec}
+@media (max-width:760px){.panels{grid-template-columns:1fr}.top .hide,.bot .hide{display:none}#log{height:118px}.mid{padding:56px 0 40px}}
+@media (prefers-reduced-motion:reduce){.dot,.cur,.map .ping{animation:none}}
+</style>
+<canvas id="bg" aria-hidden="true"></canvas><div class="scan" aria-hidden="true"></div>
+<div class="ui">
+<header class="top"><div><span class="dot"></span><b>Relay 07</b><span class="hide"> &nbsp;//&nbsp; node k-7</span></div><div><span class="hide">link encrypted &nbsp;·&nbsp; </span><b id="clk">--:--:--Z</b></div></header>
+<main class="mid"><div class="core">
+<div class="eye">${signedIn ? 'Identity <span>confirmed</span>' : 'Unlisted node &nbsp;·&nbsp; clearance <span>required</span>'}</div>
+<h1>Nothing to see <i>here</i>.</h1>
+<p class="sub">${signedIn ? 'Welcome back. Your files are where you left them.' : 'This relay does not appear on any list. If you were sent here, you already know what to do.'}</p>
+<a class="auth" href="${go}">${signedIn ? 'Enter' : 'Authenticate'}<span aria-hidden="true">→</span></a>
+<div class="warn">${signedIn ? 'session active' : 'all attempts are logged'}<span class="cur" aria-hidden="true"></span></div>
+</div></main>
+<section class="panels" aria-label="Signals">
+<div class="pn"><div class="ph"><span>Rx log &nbsp;·&nbsp; 6.959 MHz usb</span><em id="grp">grp 000</em></div><div id="log" aria-hidden="true"></div>
+<a class="ghost" href="https://somertonmancode.com" target="_blank" rel="noopener" title="Tamam Shud">0x7E &nbsp;WRGOABABD MLIAOI WTBIMPANETP MLIABOAIAQC ITTMTSAMSTGAB</a></div>
+<div class="pn map"><div class="ph"><span>Site schematic &nbsp;·&nbsp; grid 11s</span><em>37°14′06″N 115°48′40″W</em></div>
+<svg viewBox="0 0 320 170" role="img" aria-label="Schematic of a desert airfield beside a dry lake">
+<path class="c" d="M-10 30 C60 10 120 40 180 22 S300 8 340 26"/><path class="c" d="M-10 52 C50 36 110 64 190 44 S290 34 340 50"/><path class="c" d="M-10 148 C70 160 140 132 220 152 S300 166 340 150"/><path class="c" d="M-10 164 C80 172 150 150 230 166"/>
+<path class="c" d="M250 70 c18 -6 40 4 46 20 s-8 32 -30 30 s-34 -14 -30 -30 s6 -18 14 -20z"/><path class="c" d="M262 82 c10 -3 22 3 24 11 s-6 16 -16 14 s-16 -8 -14 -15z"/>
+<path class="lk" d="M120 66 C140 50 182 52 196 70 S204 112 176 122 S124 118 114 100 S108 76 120 66Z"/>
+<text x="140" y="92">dry lake</text>
+<line class="rw" x1="60" y1="40" x2="150" y2="150"/><line class="tx" x1="72" y1="38" x2="160" y2="146"/>
+<line class="rw" x1="34" y1="90" x2="104" y2="132"/>
+<rect class="bd" x="86" y="58" width="9" height="5"/><rect class="bd" x="97" y="62" width="9" height="5"/><rect class="bd" x="90" y="70" width="12" height="5"/><rect class="bd" x="108" y="68" width="6" height="8"/>
+<rect class="bx" x="70" y="48" width="56" height="40"/><circle class="am" cx="98" cy="66" r="2"/><circle class="ping" cx="98" cy="66" r="2"/>
+<text x="10" y="16">r-4808n &nbsp;restricted</text><text class="am" x="70" y="44">area 51</text><text x="236" y="160">14l / 32r</text>
+</svg></div>
+</section>
+<footer class="bot"><span>tt/pm &nbsp;·&nbsp; <a href="https://www.traceytech.co.uk/">traceytech.co.uk</a></span><span class="hide" id="sig">sig −97 dbm &nbsp;·&nbsp; snr 11</span></footer>
+</div>
 <script nonce="${nonce}">
-try{
-  if(!window.THREE||matchMedia('(prefers-reduced-motion: reduce)').matches)throw 0;
-  const c=document.getElementById('scene'),r=new THREE.WebGLRenderer({canvas:c,powerPreference:'low-power',alpha:true});r.setPixelRatio(Math.min(devicePixelRatio,1.25));
-  const s=new THREE.Scene(),cam=new THREE.OrthographicCamera(-1,1,1,-1,0,1),u={t:{value:0},a:{value:1}};
-  s.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.ShaderMaterial({uniforms:u,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position,1.);}',
-  fragmentShader:'precision highp float;varying vec2 v;uniform float t;uniform float a;float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}float fb(vec2 p){float s=0.,m=.5;for(int i=0;i<5;i++){s+=m*n(p);p=p*2.03+vec2(1.7,9.2);m*=.5;}return s;}void main(){vec2 p=(v-.5)*vec2(a,1.);float k=t*.03;vec2 q=vec2(fb(p*1.6+k),fb(p*1.6+vec2(5.2,1.3)-k));float f=fb(p*1.3+q*1.8);vec2 lp=vec2(.35*a,.15);float key=exp(-dot(p-lp,p-lp)*2.2);float l=.04+smoothstep(.3,.95,f)*.16*(.4+key)+key*.12;gl_FragColor=vec4(vec3(l)*vec3(.97,.98,1.),1.);}'})));
-  const fit=()=>{r.setSize(innerWidth,innerHeight,false);u.a.value=innerWidth/innerHeight;};fit();addEventListener('resize',fit);
-  const go=now=>{u.t.value=now/1000;r.render(s,cam);requestAnimationFrame(go);};requestAnimationFrame(go);
-}catch(e){}
+(()=>{
+const $=id=>document.getElementById(id),rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const p2=n=>String(n).padStart(2,'0');
+const clk=()=>{const d=new Date();$('clk').textContent=p2(d.getUTCHours())+':'+p2(d.getUTCMinutes())+':'+p2(d.getUTCSeconds())+'Z';};clk();setInterval(clk,1000);
+let seed=Math.floor(Date.now()/864e5)*7919;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+const grp=()=>String(Math.floor(rnd()*1e5)).padStart(5,'0');
+const log=$('log');let g=0;
+const words=['ATTENTION','ATTENTION','ACHTUNG','REPEAT','END'];
+const line=t=>{const d=new Date(t),row=document.createElement('div');const ts=document.createElement('span');ts.className='t';ts.textContent=p2(d.getUTCHours())+p2(d.getUTCMinutes())+'Z';row.append(ts);
+  const r=rnd();if(r<.08){const x=document.createElement('span');x.className='x';x.textContent=words[Math.floor(rnd()*words.length)]+' '+grp().slice(0,3)+' '+grp().slice(0,3);row.append(x);}
+  else row.append(document.createTextNode(Array.from({length:5},grp).join(' ')));
+  log.append(row);while(log.children.length>12)log.firstChild.remove();g++;$('grp').textContent='grp '+String(g).padStart(3,'0');};
+const now=Date.now();for(let i=9;i>0;i--)line(now-i*97e3);
+if(!rm)setInterval(()=>line(Date.now()),3200);
+setInterval(()=>{$('sig').innerHTML='sig −'+(90+Math.floor(Math.random()*12))+' dbm &nbsp;·&nbsp; snr '+(8+Math.floor(Math.random()*6));},2100);
+const c=$('bg'),x=c.getContext('2d');let W,H,D;const blips=[];
+const fit=()=>{D=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*D;c.height=H*D;x.setTransform(D,0,0,D,0,0);};fit();addEventListener('resize',fit);
+const draw=t=>{x.clearRect(0,0,W,H);const cx=W/2,cy=H*.44,R=Math.max(W,H)*.55,a=(t/5200)%(Math.PI*2);
+  x.fillStyle='rgba(217,221,225,.07)';for(let i=0;i<W;i+=28)for(let j=0;j<H;j+=28)x.fillRect(i,j,1,1);
+  x.strokeStyle='rgba(140,255,180,.07)';x.lineWidth=1;for(let k=1;k<=5;k++){x.beginPath();x.arc(cx,cy,k*R/5.5,0,7);x.stroke();}
+  x.beginPath();x.moveTo(cx-R,cy);x.lineTo(cx+R,cy);x.moveTo(cx,cy-R);x.lineTo(cx,cy+R);x.stroke();
+  const gr=x.createConicGradient?x.createConicGradient(a-0.9,cx,cy):null;
+  if(gr){gr.addColorStop(0,'rgba(140,255,180,0)');gr.addColorStop(.14,'rgba(140,255,180,.10)');gr.addColorStop(.143,'rgba(140,255,180,0)');x.fillStyle=gr;x.beginPath();x.arc(cx,cy,R,0,7);x.fill();}
+  if(Math.random()<.025)blips.push({a:Math.random()*7,r:Math.random()*R*.8+R*.08,l:1});
+  for(let i=blips.length-1;i>=0;i--){const b=blips[i];b.l-=.004;if(b.l<=0){blips.splice(i,1);continue;}x.fillStyle='rgba(200,255,216,'+(b.l*.7)+')';x.beginPath();x.arc(cx+Math.cos(b.a)*b.r,cy+Math.sin(b.a)*b.r,2,0,7);x.fill();}
+  if(!rm)requestAnimationFrame(draw);};
+requestAnimationFrame(draw);
+})();
 </script></body></html>`;
 }
 
-function workPage(nonce, snap) {
-  const repos = snap ? snap.repos.filter(r => !r.archived) : [];
-  const active = repos.filter(r => daysAgo(r.pushed) <= 30).length;
-  const stats = snap ? `<div class="stats"><div class="card stat"><div class="k">Projects</div><div class="v">${repos.length}</div><div class="n">websites, tools and apps</div></div>
-<div class="card stat"><div class="k">In active development</div><div class="v">${active}</div><div class="n">worked on in the last 30 days</div></div>
-<div class="card stat"><div class="k">Live websites</div><div class="v">${SITES.length}</div><div class="n">hosted and monitored</div></div></div>` : '';
-  const cards = WORK.map(w => {
-    const inner = `<span class="tag">${esc(w.tag)}</span><h3>${esc(w.name)}</h3><p>${esc(w.text)}</p>${w.url ? `<span class="go">${esc(w.url.replace(/^https:\/\/(www\.)?/, ''))} ↗</span>` : ''}`;
-    return w.url ? `<a class="card" href="${esc(w.url)}" target="_blank" rel="noopener">${inner}</a>` : `<div class="card">${inner}</div>`;
-  }).join('');
-  return head('What we do · TraceyTech', nonce, false, 'An overview of the publications, research tools, financial software, websites and apps TraceyTech builds and maintains.', '/work') +
-`<header class="bar"><div class="wrap"><a class="mark" href="${BASE}">${MARK}TraceyTech</a><nav class="nav"><a href="${BASE}/work" aria-current="page">What we do</a><a href="${BASE}/login">Login</a></nav></div></header>
-<main class="page"><div class="wrap"><div class="eyebrow">What we do</div><h1 class="small">The work, all in one view.</h1>
-<p class="lede">TraceyTech designs, builds and looks after software for policing research, finance and small businesses, with personal data handled properly from the start.</p>
-${stats}<div class="grid work">${cards}</div>
-<p class="muted gap">Want something built? Email <a href="mailto:admin@traceytech.co.uk">admin@traceytech.co.uk</a>.</p></div></main>${foot}</body></html>`;
-}
-
 function loginPage(nonce) {
-  return head('Sign in · TraceyTech project manager', nonce, true) +
+  return head('Authenticate · Relay 07', nonce, true) +
 `<style nonce="${nonce}">body{min-height:100svh;display:grid;place-items:center;padding:20px}
 .lcard{width:min(400px,100%);border-radius:28px;padding:34px 30px 30px;background:linear-gradient(155deg,rgba(255,255,255,.08),rgba(255,255,255,.015) 46%,rgba(255,255,255,.035)),rgba(14,14,16,.82);box-shadow:inset 0 0 0 1px rgba(192,196,200,.2),inset 0 1px 0 rgba(255,255,255,.1),0 0 40px -18px rgba(192,196,200,.55),0 40px 80px -40px #000}
 .lcard .mark{margin-bottom:26px}.lcard h1{font-size:26px;margin:0 0 6px;letter-spacing:-.02em}.lcard p{color:var(--mist);margin:0 0 20px;font-size:15px;line-height:1.5}
@@ -300,16 +351,16 @@ input:focus{outline:none;box-shadow:inset 0 0 0 1.5px var(--silver)}input.code{f
 .lcard button[disabled]{opacity:.6;cursor:progress}.lcard .link{background:none;color:var(--ash);width:auto;padding:8px 0;margin-top:10px;font-size:14px}
 .lerr{color:var(--bad);font-size:14px;min-height:20px;margin-top:10px}.lfoot{margin-top:22px;font-size:12.5px;color:var(--ash);text-align:center}
 .or{display:flex;align-items:center;gap:10px;color:var(--ash);font-size:12.5px;margin:16px 0 14px}.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}</style>
-<main class="lcard" id="card"><div class="mark">${MARK}TraceyTech project manager</div>
-<form id="s-pass"><h1>Owner sign in</h1><p>Use the same account as the TraceyTech portal: fingerprint, or password and authenticator code.</p>
+<main class="lcard" id="card"><div class="mark">${MARK}Relay 07</div>
+<form id="s-pass"><h1>Identify yourself</h1><p>Fingerprint, or passphrase and authenticator code.</p>
 <button id="b-key" type="button" hidden>Sign in with fingerprint</button><div class="or" id="or-key" hidden>or use your password</div>
 <label>Email<input id="email" type="email" autocomplete="username" required></label>
 <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
 <button id="b-pass" type="submit">Continue</button><div class="lerr" id="e-pass" role="alert"></div></form>
-<form id="s-code" hidden><h1>Enter your code</h1><p>Open your authenticator app and enter the 6-digit code for TraceyTech.</p>
+<form id="s-code" hidden><h1>Second factor</h1><p>Enter the 6-digit code from your authenticator app.</p>
 <label>Code<input id="c-code" class="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label>
 <button id="b-code" type="submit">Sign in</button><button class="link" id="restart" type="button">Use a different account</button><div class="lerr" id="e-code" role="alert"></div></form>
-<div class="lfoot"><a href="${BASE}">Back</a></div></main>
+<div class="lfoot"><a href="${BASE}">Abort</a></div></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV" crossorigin="anonymous" nonce="${nonce}"></script>
 <script nonce="${nonce}">
 (() => {
@@ -463,7 +514,7 @@ export default {
     const nonce = nonceGen();
 
     if (p === '/' && r.method === 'GET') { const s = await session(r); return withCookies(html(landing(nonce, !!s), nonce, !!s), s && s.set); }
-    if (p === '/work' && r.method === 'GET') { let snap = null; try { snap = await snapshot(env); } catch {} return html(workPage(nonce, snap), nonce, false); }
+    if (p === '/work') return new Response(null, {status: 301, headers: {Location: BASE}});
     if (p === '/login' && r.method === 'GET') { const s = await session(r); if (s) return withCookies(redirect(BASE + '/app'), s.set); return html(loginPage(nonce), nonce, true); }
 
     if (p === '/auth/session' && r.method === 'POST') {
