@@ -178,6 +178,9 @@ object Due {
 
 /** Last good copy of each feed, so the Lists screen opens instantly and offline. */
 object Cache {
-    fun put(c: Context, k: String, body: String) = try { File(c.filesDir, "cache_$k.json").writeText(body) } catch (_: Exception) {}
+    fun put(c: Context, k: String, body: String) {
+        try { File(c.filesDir, "cache_$k.json").writeText(body) } catch (_: Exception) {}
+        if (k == "lists" || k == "todos") FobService.pushTodos()  // the pin's e-ink shows the To-do list
+    }
     fun get(c: Context, k: String): String? = try { File(c.filesDir, "cache_$k.json").takeIf { it.exists() }?.readText() } catch (_: Exception) { null }
 }
