@@ -73,6 +73,9 @@ class FobService : Service() {
             s.h.post { s.otaStart(img) }
             return null
         }
+        /** Sends the To-do list to the pin's e-ink screen (firmware 0.5.7+). Safe to call often: only a changed list is sent,
+         *  and the pin redraws only when what it shows differs. */
+        fun pushTodos() { val s = self ?: return; s.h.post { s.sendTodos() } }
         private fun otaSay(t: String, busy: Boolean) { ota = t; otaBusy = busy; main.post { listener?.invoke() } }
         const val NAME = "M5StickS3-Mic"
         private const val NOTE_ID = 7001
@@ -325,6 +328,7 @@ class FobService : Service() {
             write(byteArrayOf(1, (mtu and 255).toByte(), (mtu shr 8 and 255).toByte()))
             enqueue {
                 set("Connected", "Ready. Hold the fob button, speak, let go. Works with the phone locked.", true); note()
+                todosSent = ""; h.postDelayed({ sendTodos() }, 300)
                 false
             }
         }.let {}
@@ -518,6 +522,63 @@ class FobService : Service() {
         val t = ascii(q.trim() + "\n" + a.trim() + "\n" + b.trim()).toByteArray(Charsets.US_ASCII).let { it.copyOf(minOf(it.size, 180)) }
         fast(); write(byteArrayOf(5, id.toByte(), (id shr 8).toByte(), (id shr 16).toByte(), (id shr 24).toByte()) + t); write(byteArrayOf(1))
     }
+    // ---- the pin's e-ink To-do screen (firmware 0.5.7+): 0x06 u16 total u32 crc32, then 0x07 u16 offset + bytes ----
+
+    private var todosSent = ""
+
+    private fun einkFirmware(): Boolean {
+        val v = Regex("(\\d+)\\.(\\d+)\\.(\\d+)").find(firmware)?.groupValues?.drop(1)?.map { it.toInt() } ?: return false
+        return v[0] * 10000 + v[1] * 100 + v[2] >= 507
+    }
+
+    /** "List name\nitem\nitem…" for the To-do list: dated items soonest first, then the newest. Null when nothing is cached yet. */
+    private fun todoText(): String? {
+        val lists = Cache.get(this, "lists")?.let { try { JSONObject(it) } catch (_: Exception) { null } }
+        var title = "To-do"
+        val items = mutableListOf<JSONObject>()
+        if (lists != null && lists.has("todos")) {
+            val ls = lists.optJSONArray("lists")
+            var id = -1L
+            if (ls != null) for (i in 0 until ls.length()) { val l = ls.optJSONObject(i) ?: continue
+                if (l.optString("cat") == "general" || (id < 0 && l.optString("name").replace("-", "").equals("todo", true))) { id = l.optLong("id"); title = l.optString("name").ifBlank { title } } }
+            val t = lists.optJSONArray("todos") ?: return null
+            for (i in 0 until t.length()) { val o = t.optJSONObject(i) ?: continue
+                if (o.optString("state", "open") == "open" && (id < 0 || o.optLong("list") == id)) items += o }
+        } else {
+            val t = Cache.get(this, "todos")?.let { try { JSONObject(it).optJSONArray("rows") } catch (_: Exception) { null } } ?: return null
+            for (i in 0 until t.length()) { val o = t.optJSONObject(i) ?: continue; if (o.optString("state", "open") == "open") items += o }
+        }
+        val sorted = items.filter { it.optString("due").isNotBlank() }.sortedBy { it.optString("due") } +
+            items.filter { it.optString("due").isBlank() }.sortedByDescending { it.optLong("id") }
+        val sb = StringBuilder(ascii(title).replace('\n', ' ').take(30))
+        for (o in sorted) {
+            val line = ascii(o.optString("text")).replace('\n', ' ').take(90).trim()
+            if (line.isEmpty()) continue
+            if (sb.length + 1 + line.length > 1000) break
+            sb.append('\n').append(line)
+        }
+        return sb.toString()
+    }
+
+    private fun sendTodos() {
+        if (!connected || ctl == null || img != null || rx != null || !einkFirmware()) return
+        val t = todoText() ?: return
+        if (t == todosSent) return
+        todosSent = t
+        val b = t.toByteArray(Charsets.US_ASCII)
+        val crc = CRC32().apply { update(b) }.value.toInt()
+        fast()
+        write(byteArrayOf(6, b.size.toByte(), (b.size shr 8).toByte()) + le(crc))
+        val step = (mtu - 6).coerceIn(14, 200)
+        var off = 0
+        while (off < b.size) {
+            val n = minOf(step, b.size - off)
+            write(byteArrayOf(7, off.toByte(), (off shr 8).toByte()) + b.copyOfRange(off, off + n))
+            off += n
+        }
+        write(byteArrayOf(1))
+    }
+
     /** Shows the server's result on the fob. Returns true when it asked a question instead (no status until it is answered). */
     private fun showResult(j: org.json.JSONObject): Boolean {
         val ask = j.optJSONObject("ask"); val opts = ask?.optJSONArray("options")

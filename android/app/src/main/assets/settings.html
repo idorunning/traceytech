@@ -100,6 +100,7 @@ function render(){
     <div class="line"><span class="dot ${f.connected?'on':f.on?'busy':''}"></span><div class="l"><div>${esc(f.status)}</div><div class="s">${esc(f.detail)}</div></div></div>
     <div class="btns"><button class="pill solid" data-fob="toggle">${f.on?'Disconnect':'Connect fob'}</button>${f.known?'<button class="pill" data-fob="forget">Forget fob</button>':''}<button class="pill" data-fob="open">Voice notes</button></div>
     ${f.firmware?`<div class="line"><div class="l">Pin firmware<div class="s">${esc(f.firmware.replace(/^NoteAI fob\s*/,''))}</div></div><button class="pill" id="otaBtn"${f.otaBusy?' disabled':''}>Update pin</button></div>`:''}
+    ${/(\d+)\.(\d+)\.(\d+)/.test(f.firmware||'')&&(([,a,b,c])=>a*10000+b*100+ +c)(f.firmware.match(/(\d+)\.(\d+)\.(\d+)/))>=507?'<p class="muted" style="margin:6px 16px 10px">The pin\'s e-ink screen shows your To-do list. It redraws only when the list changes.</p>':''}
     ${f.ota?`<p class="muted" style="margin:6px 16px 10px${f.otaBusy?';color:var(--warn,#e3b341)':''}">${esc(f.ota)}</p>`:''}
   </section>
   <section class="card"><h2>WhatsApp names</h2>
